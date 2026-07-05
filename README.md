@@ -30,9 +30,10 @@ you ── add a source ──▶  Claude Code agent  ──uses──▶  engra
 
 ## The three layers
 
-- **sources** — the raw material you add, saved once and never edited again.
-- **pages** — the markdown the model writes: one summary per source, plus pages
-  for people, ideas, comparisons, and answers, all linked together.
+- **sources/** — the raw material you add, saved once and never edited again.
+- **wiki/** — the markdown the model writes: one summary per source, plus pages
+  for people, ideas, comparisons, and answers, all linked together. The tool
+  keeps `wiki/index.md` and `wiki/log.md` current.
 - **CLAUDE.md** — the instructions that turn the agent into a careful wiki
   keeper: the rules, the per-type frontmatter, and step-by-step routines for
   adding a source, answering a question, and health-checking the wiki.

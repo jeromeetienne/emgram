@@ -1,5 +1,5 @@
 {
-	"engram_version": "0.1.0",
+	"engram_version": "0.1.1",
 	"types": [
 		{
 			"name": "Source",
@@ -9,7 +9,7 @@
 		},
 		{
 			"name": "Source Summary",
-			"dir": "summaries",
+			"dir": "wiki/summaries",
 			"conventionalSections": [
 				"# Summary",
 				"# Key Points",
@@ -19,7 +19,7 @@
 		},
 		{
 			"name": "Person",
-			"dir": "entities",
+			"dir": "wiki/entities",
 			"conventionalSections": [
 				"# See also"
 			],
@@ -27,7 +27,7 @@
 		},
 		{
 			"name": "Organization",
-			"dir": "entities",
+			"dir": "wiki/entities",
 			"conventionalSections": [
 				"# See also"
 			],
@@ -35,7 +35,7 @@
 		},
 		{
 			"name": "Product",
-			"dir": "entities",
+			"dir": "wiki/entities",
 			"conventionalSections": [
 				"# See also"
 			],
@@ -43,7 +43,7 @@
 		},
 		{
 			"name": "Tool",
-			"dir": "entities",
+			"dir": "wiki/entities",
 			"conventionalSections": [
 				"# See also"
 			],
@@ -51,7 +51,7 @@
 		},
 		{
 			"name": "Concept",
-			"dir": "concepts",
+			"dir": "wiki/concepts",
 			"conventionalSections": [
 				"# See also"
 			],
@@ -59,7 +59,7 @@
 		},
 		{
 			"name": "Method",
-			"dir": "concepts",
+			"dir": "wiki/concepts",
 			"conventionalSections": [
 				"# See also"
 			],
@@ -67,7 +67,7 @@
 		},
 		{
 			"name": "Pattern",
-			"dir": "concepts",
+			"dir": "wiki/concepts",
 			"conventionalSections": [
 				"# See also"
 			],
@@ -75,7 +75,7 @@
 		},
 		{
 			"name": "Metric",
-			"dir": "concepts",
+			"dir": "wiki/concepts",
 			"conventionalSections": [
 				"# See also"
 			],
@@ -83,7 +83,7 @@
 		},
 		{
 			"name": "Reference",
-			"dir": "concepts",
+			"dir": "wiki/concepts",
 			"conventionalSections": [
 				"# Citations"
 			],
@@ -91,7 +91,7 @@
 		},
 		{
 			"name": "Comparison",
-			"dir": "syntheses",
+			"dir": "wiki/syntheses",
 			"conventionalSections": [
 				"# Comparison",
 				"# Citations"
@@ -100,7 +100,7 @@
 		},
 		{
 			"name": "Overview",
-			"dir": "syntheses",
+			"dir": "wiki/syntheses",
 			"conventionalSections": [
 				"# Landscape",
 				"# Open Questions"
@@ -109,7 +109,7 @@
 		},
 		{
 			"name": "Synthesis",
-			"dir": "syntheses",
+			"dir": "wiki/syntheses",
 			"conventionalSections": [
 				"# Thesis",
 				"# Evidence",
@@ -119,7 +119,7 @@
 		},
 		{
 			"name": "Answer",
-			"dir": "answers",
+			"dir": "wiki/answers",
 			"conventionalSections": [
 				"# Question",
 				"# Answer",
@@ -129,7 +129,7 @@
 		},
 		{
 			"name": "Question",
-			"dir": "questions",
+			"dir": "wiki/questions",
 			"conventionalSections": [
 				"# Question",
 				"# Why it matters",
@@ -143,12 +143,12 @@
 			"sources"
 		],
 		"pages": [
-			"summaries",
-			"entities",
-			"concepts",
-			"syntheses",
-			"answers",
-			"questions"
+			"wiki/summaries",
+			"wiki/entities",
+			"wiki/concepts",
+			"wiki/syntheses",
+			"wiki/answers",
+			"wiki/questions"
 		],
 		"schema": []
 	},

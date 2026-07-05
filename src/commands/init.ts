@@ -2,14 +2,13 @@ import { access, chmod, mkdir, writeFile } from 'node:fs/promises';
 import { execFileSync } from 'node:child_process';
 import { join, resolve } from 'node:path';
 import { WikiTemplate } from '../templates/wiki_template.js';
+import { PkgVersion } from '../core/pkg_version.js';
 import { Reporter } from '../core/reporter.js';
 
 export type InitOptions = {
 	force: boolean;
 	git: boolean;
 };
-
-const ENGRAM_VERSION = '0.1.0';
 
 const PRE_COMMIT_HOOK = `#!/bin/sh
 # engram: keep the wiki consistent before committing
@@ -20,7 +19,7 @@ engram validate . && engram lint .
 export class Init {
 	static async run(dir: string, options: InitOptions): Promise<number> {
 		const root = resolve(dir);
-		const rootIndex = join(root, 'index.md');
+		const rootIndex = join(root, 'wiki', 'index.md');
 		const alreadyExists = await Init.pathExists(rootIndex);
 		if (alreadyExists === true && options.force === false) {
 			Reporter.error(`a wiki already exists at ${root} (pass --force to overwrite)`);
@@ -32,7 +31,7 @@ export class Init {
 		for (const relativeDir of WikiTemplate.dirs()) {
 			await mkdir(join(root, relativeDir), { recursive: true });
 		}
-		for (const file of WikiTemplate.files({ date, engramVersion: ENGRAM_VERSION })) {
+		for (const file of WikiTemplate.files({ date, engramVersion: PkgVersion.current() })) {
 			await writeFile(join(root, file.path), file.content, 'utf8');
 		}
 

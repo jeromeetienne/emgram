@@ -228,7 +228,7 @@ export class Health {
 	}
 
 	private static lastLogDate(bundle: Bundle): string | null {
-		const log = bundle.all().find((page) => page.relPath === 'log.md');
+		const log = bundle.all().find((page) => page.relPath === 'wiki/log.md');
 		if (log === undefined) {
 			return null;
 		}

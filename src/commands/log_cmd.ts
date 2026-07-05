@@ -11,7 +11,7 @@ export type LogOptions = {
 export class LogCmd {
 	static async run(verb: string, message: string, options: LogOptions): Promise<number> {
 		const root = resolve(options.path);
-		const logPath = join(root, 'log.md');
+		const logPath = join(root, 'wiki', 'log.md');
 		const current = await LogCmd.readOrDefault(logPath);
 		const date = new Date().toISOString().slice(0, 10);
 		const next = LogWriter.append(current, { verb, message, date, refs: options.refs });

@@ -19,4 +19,4 @@ The [LLM Wiki](../concepts/llm_wiki.md) pattern, by [Andrej Karpathy](../entitie
 
 # Citations
 
-[1] [LLM Wiki gist](../sources/2026-07-05_karpathy_llm_wiki.md)
+[1] [LLM Wiki gist](../../sources/2026-07-05_karpathy_llm_wiki.md)

@@ -74,7 +74,7 @@ test('validate passes on the golden wiki (strict, no warnings)', async () => {
 
 test('validate fails a page missing type', async () => {
 	const dir = await tempWiki();
-	await writeFile(join(dir, 'concepts', 'bad.md'), '---\ntitle: no type here\n---\n\nx\n', 'utf8');
+	await writeFile(join(dir, 'wiki', 'concepts', 'bad.md'), '---\ntitle: no type here\n---\n\nx\n', 'utf8');
 	const code = await Validate.run(dir, { json: true, strict: false });
 	await rm(dir, { recursive: true, force: true });
 	assert.equal(code, 1);
@@ -93,8 +93,8 @@ test('fmt is idempotent on the golden wiki', async () => {
 
 test('fmt rewrites an absolute link to relative and is then clean', async () => {
 	const dir = await tempWiki();
-	const page = join(dir, 'concepts', 'a.md');
-	await writeFile(page, `---\ntype: Concept\ntitle: A\ndescription: d\ntimestamp: ${ISO}\nupdated: ${ISO}\n---\n\nSee [B](/concepts/b.md).\n`, 'utf8');
+	const page = join(dir, 'wiki', 'concepts', 'a.md');
+	await writeFile(page, `---\ntype: Concept\ntitle: A\ndescription: d\ntimestamp: ${ISO}\nupdated: ${ISO}\n---\n\nSee [B](/wiki/concepts/b.md).\n`, 'utf8');
 	await Fmt.run(dir, { check: false });
 	const check = await Fmt.run(dir, { check: true });
 	const content = await readFile(page, 'utf8');
@@ -107,7 +107,7 @@ test('fmt rewrites an absolute link to relative and is then clean', async () => 
 test('fmt never rewrites a Source page body', async () => {
 	const dir = await tempWiki();
 	const page = join(dir, 'sources', '2026-07-05_x.md');
-	const original = `---\ntype: Source\nresource: https://example.com\ntimestamp: ${ISO}\n---\n\nSee [B](/concepts/b.md).\n`;
+	const original = `---\ntype: Source\nresource: https://example.com\ntimestamp: ${ISO}\n---\n\nSee [B](/wiki/concepts/b.md).\n`;
 	await writeFile(page, original, 'utf8');
 	await Fmt.run(dir, { check: false });
 	const content = await readFile(page, 'utf8');
@@ -119,16 +119,16 @@ test('index --check is clean on the golden wiki', async () => {
 	assert.equal(await IndexCmd.run(GOLDEN, { check: true }), 0);
 });
 
-test('index is idempotent and lists pages in the root catalog', async () => {
+test('index is idempotent and lists pages in the wiki catalog', async () => {
 	const dir = await tempWiki();
-	await writeFile(join(dir, 'concepts', 'a.md'), `---\ntype: Concept\ntitle: Alpha\ndescription: first\ntimestamp: ${ISO}\nupdated: ${ISO}\n---\n\nx\n`, 'utf8');
+	await writeFile(join(dir, 'wiki', 'concepts', 'a.md'), `---\ntype: Concept\ntitle: Alpha\ndescription: first\ntimestamp: ${ISO}\nupdated: ${ISO}\n---\n\nx\n`, 'utf8');
 	await IndexCmd.run(dir, { check: false });
 	const secondRun = await IndexCmd.run(dir, { check: true });
-	const rootIndex = await readFile(join(dir, 'index.md'), 'utf8');
-	const conceptsIndex = await readFile(join(dir, 'concepts', 'index.md'), 'utf8');
+	const wikiIndex = await readFile(join(dir, 'wiki', 'index.md'), 'utf8');
+	const conceptsIndex = await readFile(join(dir, 'wiki', 'concepts', 'index.md'), 'utf8');
 	await rm(dir, { recursive: true, force: true });
 	assert.equal(secondRun, 0);
-	assert.match(rootIndex, /\[concepts\/\]\(concepts\/index\.md\) - 1 page/);
+	assert.match(wikiIndex, /\[concepts\/\]\(concepts\/index\.md\) - 1 page/);
 	assert.match(conceptsIndex, /\[Alpha\]\(a\.md\) - first/);
 });
 
@@ -154,74 +154,74 @@ test('a log file round-trips through the parser (no frontmatter)', () => {
 test('search ranks the expected page first', async () => {
 	const index = await WikiIndex.open(GOLDEN, { rebuild: true });
 	const results = index.search('andrej karpathy', 5);
-	assert.equal(results[0]?.id, 'entities/andrej_karpathy');
+	assert.equal(results[0]?.id, 'wiki/entities/andrej_karpathy');
 });
 
 test('whois resolves an alias to the entity', async () => {
 	const index = await WikiIndex.open(GOLDEN, { rebuild: true });
-	assert.deepEqual(index.whois('Karpathy').map((page) => page.id), ['entities/andrej_karpathy']);
+	assert.deepEqual(index.whois('Karpathy').map((page) => page.id), ['wiki/entities/andrej_karpathy']);
 });
 
 test('inbound backlinks are computed from relative links', async () => {
 	const index = await WikiIndex.open(GOLDEN, { rebuild: true });
-	const inbound = index.inbound('concepts/llm_wiki');
-	assert.ok(inbound.includes('entities/andrej_karpathy'));
-	assert.ok(inbound.includes('summaries/karpathy_llm_wiki'));
+	const inbound = index.inbound('wiki/concepts/llm_wiki');
+	assert.ok(inbound.includes('wiki/entities/andrej_karpathy'));
+	assert.ok(inbound.includes('wiki/summaries/karpathy_llm_wiki'));
 });
 
 test('links finds a broken link', async () => {
 	const dir = await tempWiki();
-	await writeFile(join(dir, 'concepts', 'a.md'), `---\ntype: Concept\ntitle: A\ndescription: d\ntimestamp: ${ISO}\nupdated: ${ISO}\n---\n\nSee [x](../concepts/missing.md).\n`, 'utf8');
+	await writeFile(join(dir, 'wiki', 'concepts', 'a.md'), `---\ntype: Concept\ntitle: A\ndescription: d\ntimestamp: ${ISO}\nupdated: ${ISO}\n---\n\nSee [x](../concepts/missing.md).\n`, 'utf8');
 	const index = await WikiIndex.open(dir, { rebuild: true });
-	const broken = index.brokenFrom('concepts/a');
+	const broken = index.brokenFrom('wiki/concepts/a');
 	await rm(dir, { recursive: true, force: true });
 	assert.equal(broken.length, 1);
-	assert.equal(broken[0]?.toId, 'concepts/missing');
+	assert.equal(broken[0]?.toId, 'wiki/concepts/missing');
 });
 
 test('reindex writes a cache that the next open reuses', async () => {
 	const dir = await tempWiki();
-	await writeFile(join(dir, 'concepts', 'a.md'), `---\ntype: Concept\ntitle: Widgets\ndescription: about sprockets\ntimestamp: ${ISO}\nupdated: ${ISO}\n---\n\nbody\n`, 'utf8');
+	await writeFile(join(dir, 'wiki', 'concepts', 'a.md'), `---\ntype: Concept\ntitle: Widgets\ndescription: about sprockets\ntimestamp: ${ISO}\nupdated: ${ISO}\n---\n\nbody\n`, 'utf8');
 	const stats = await WikiIndex.reindex(dir);
 	const index = await WikiIndex.open(dir, { rebuild: false });
 	const results = index.search('sprockets', 5);
 	await rm(dir, { recursive: true, force: true });
 	assert.ok(stats.pages >= 1);
-	assert.equal(results[0]?.id, 'concepts/a');
+	assert.equal(results[0]?.id, 'wiki/concepts/a');
 });
 
 test('new creates a page and enforces type/dir and collision', async () => {
 	const dir = await tempWiki();
 	assert.equal(await NewCmd.run('Person', 'andrej_karpathy', { path: dir, title: 'Andrej Karpathy' }), 0);
-	const content = await readFile(join(dir, 'entities', 'andrej_karpathy.md'), 'utf8');
+	const content = await readFile(join(dir, 'wiki', 'entities', 'andrej_karpathy.md'), 'utf8');
 	assert.match(content, /type: Person/);
 	assert.match(content, /title: Andrej Karpathy/);
-	assert.equal(await NewCmd.run('Person', 'concepts/x', { path: dir }), 1);
+	assert.equal(await NewCmd.run('Person', 'wiki/concepts/x', { path: dir }), 1);
 	assert.equal(await NewCmd.run('Person', 'andrej_karpathy', { path: dir }), 1);
 	await rm(dir, { recursive: true, force: true });
 });
 
 test('move renames a page and fixes body links and frontmatter refs', async () => {
 	const dir = await tempWiki();
-	await writeFile(join(dir, 'concepts', 'a.md'), `---\ntype: Concept\ntitle: A\ndescription: d\ntimestamp: ${ISO}\nupdated: ${ISO}\n---\n\nhi\n`, 'utf8');
-	await writeFile(join(dir, 'concepts', 'b.md'), `---\ntype: Concept\ntitle: B\ndescription: d\ntimestamp: ${ISO}\nupdated: ${ISO}\nsources:\n  - concepts/a\n---\n\nSee [A](a.md).\n`, 'utf8');
-	const code = await MoveCmd.run('concepts/a', 'concepts/alpha', { path: dir, dryRun: false });
-	const b = await readFile(join(dir, 'concepts', 'b.md'), 'utf8');
-	const aGone = (await exists(join(dir, 'concepts', 'a.md'))) === false;
-	const alphaThere = await exists(join(dir, 'concepts', 'alpha.md'));
+	await writeFile(join(dir, 'wiki', 'concepts', 'a.md'), `---\ntype: Concept\ntitle: A\ndescription: d\ntimestamp: ${ISO}\nupdated: ${ISO}\n---\n\nhi\n`, 'utf8');
+	await writeFile(join(dir, 'wiki', 'concepts', 'b.md'), `---\ntype: Concept\ntitle: B\ndescription: d\ntimestamp: ${ISO}\nupdated: ${ISO}\nsources:\n  - wiki/concepts/a\n---\n\nSee [A](a.md).\n`, 'utf8');
+	const code = await MoveCmd.run('wiki/concepts/a', 'wiki/concepts/alpha', { path: dir, dryRun: false });
+	const b = await readFile(join(dir, 'wiki', 'concepts', 'b.md'), 'utf8');
+	const aGone = (await exists(join(dir, 'wiki', 'concepts', 'a.md'))) === false;
+	const alphaThere = await exists(join(dir, 'wiki', 'concepts', 'alpha.md'));
 	await rm(dir, { recursive: true, force: true });
 	assert.equal(code, 0);
 	assert.equal(aGone, true);
 	assert.equal(alphaThere, true);
 	assert.match(b, /\((?:\.\/)?alpha\.md\)/);
-	assert.match(b, /- concepts\/alpha/);
+	assert.match(b, /- wiki\/concepts\/alpha/);
 });
 
 test('move --dry-run writes nothing', async () => {
 	const dir = await tempWiki();
-	await writeFile(join(dir, 'concepts', 'a.md'), `---\ntype: Concept\ntitle: A\ndescription: d\ntimestamp: ${ISO}\nupdated: ${ISO}\n---\n\nhi\n`, 'utf8');
-	await MoveCmd.run('concepts/a', 'concepts/alpha', { path: dir, dryRun: true });
-	const stillThere = await exists(join(dir, 'concepts', 'a.md'));
+	await writeFile(join(dir, 'wiki', 'concepts', 'a.md'), `---\ntype: Concept\ntitle: A\ndescription: d\ntimestamp: ${ISO}\nupdated: ${ISO}\n---\n\nhi\n`, 'utf8');
+	await MoveCmd.run('wiki/concepts/a', 'wiki/concepts/alpha', { path: dir, dryRun: true });
+	const stillThere = await exists(join(dir, 'wiki', 'concepts', 'a.md'));
 	await rm(dir, { recursive: true, force: true });
 	assert.equal(stillThere, true);
 });
@@ -233,7 +233,7 @@ test('lint is clean on the golden wiki', async () => {
 
 test('lint reports each seeded defect exactly once', async () => {
 	const dir = await tempWiki();
-	await writeFile(join(dir, 'concepts', 'a.md'), `---\ntype: Concept\ntitle: Alpha\ndescription: d\ntimestamp: ${ISO}\nupdated: ${ISO}\nsources:\n  - sources/ghost\n---\n\nSee [x](../concepts/ghost.md).\n`, 'utf8');
+	await writeFile(join(dir, 'wiki', 'concepts', 'a.md'), `---\ntype: Concept\ntitle: Alpha\ndescription: d\ntimestamp: ${ISO}\nupdated: ${ISO}\nsources:\n  - sources/ghost\n---\n\nSee [x](../concepts/ghost.md).\n`, 'utf8');
 	const signals = Health.analyze(await loadBundle(dir), new Set());
 	await rm(dir, { recursive: true, force: true });
 	const kinds = new Set(signals.map((signal) => signal.kind));
@@ -246,8 +246,8 @@ test('lint reports each seeded defect exactly once', async () => {
 test('an end-to-end ingest leaves validate, index and lint consistent', async () => {
 	const dir = await tempWiki();
 	await writeFile(join(dir, 'sources', '2026-05-01_article.md'), `---\ntype: Source\nresource: https://example.com/article\ntimestamp: ${ISO}\n---\n\n# Article\n\nRaw captured markdown.\n`, 'utf8');
-	await writeFile(join(dir, 'summaries', 'article.md'), `---\ntype: Source Summary\ntitle: Summary of the Article\ndescription: What the article says.\nresource: https://example.com/article\ntimestamp: ${ISO}\nupdated: ${ISO}\nsources:\n  - sources/2026-05-01_article\n---\n\n# Summary\n\nIt describes the [Widget Pattern](../concepts/widget_pattern.md).\n\n# Citations\n\n[1] [Article](../sources/2026-05-01_article.md)\n`, 'utf8');
-	await writeFile(join(dir, 'concepts', 'widget_pattern.md'), `---\ntype: Pattern\ntitle: Widget Pattern\ndescription: A way to arrange widgets.\ntimestamp: ${ISO}\nupdated: ${ISO}\nsources:\n  - sources/2026-05-01_article\n---\n\nThe widget pattern.\n\n# See also\n\n- [Summary of the Article](../summaries/article.md)\n`, 'utf8');
+	await writeFile(join(dir, 'wiki', 'summaries', 'article.md'), `---\ntype: Source Summary\ntitle: Summary of the Article\ndescription: What the article says.\nresource: https://example.com/article\ntimestamp: ${ISO}\nupdated: ${ISO}\nsources:\n  - sources/2026-05-01_article\n---\n\n# Summary\n\nIt describes the [Widget Pattern](../concepts/widget_pattern.md).\n\n# Citations\n\n[1] [Article](../../sources/2026-05-01_article.md)\n`, 'utf8');
+	await writeFile(join(dir, 'wiki', 'concepts', 'widget_pattern.md'), `---\ntype: Pattern\ntitle: Widget Pattern\ndescription: A way to arrange widgets.\ntimestamp: ${ISO}\nupdated: ${ISO}\nsources:\n  - sources/2026-05-01_article\n---\n\nThe widget pattern.\n\n# See also\n\n- [Summary of the Article](../summaries/article.md)\n`, 'utf8');
 
 	await Fmt.run(dir, { check: false });
 	await IndexCmd.run(dir, { check: false });
@@ -255,8 +255,8 @@ test('an end-to-end ingest leaves validate, index and lint consistent', async ()
 	const indexCheck = await IndexCmd.run(dir, { check: true });
 	const signals = Health.analyze(await loadBundle(dir), new Set());
 	const bad = signals.filter((signal) => ['broken-link', 'orphan', 'source-without-summary', 'dangling-source-ref', 'duplicate-title', 'missing-index'].includes(signal.kind));
-	await LogCmd.run('Ingest', 'added the article', { path: dir, refs: ['summaries/article', 'concepts/widget_pattern'] });
-	const log = await readFile(join(dir, 'log.md'), 'utf8');
+	await LogCmd.run('Ingest', 'added the article', { path: dir, refs: ['wiki/summaries/article', 'wiki/concepts/widget_pattern'] });
+	const log = await readFile(join(dir, 'wiki', 'log.md'), 'utf8');
 	await rm(dir, { recursive: true, force: true });
 
 	assert.equal(validateCode, 0);
