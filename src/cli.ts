@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { Command } from 'commander';
 import { Init } from './commands/init.js';
 import { Validate } from './commands/validate.js';
@@ -16,12 +18,16 @@ import { MoveCmd } from './commands/move.js';
 import { Lint } from './commands/lint.js';
 import { Status } from './commands/status.js';
 
+const pkg = JSON.parse(
+	readFileSync(fileURLToPath(new URL('../package.json', import.meta.url)), 'utf8'),
+) as { version: string };
+
 const program = new Command();
 
 program
 	.name('engram')
 	.description('An LLM Wiki on the OKF format — deterministic bookkeeping for a wiki folder.')
-	.version('0.1.0');
+	.version(pkg.version);
 
 program
 	.command('init')
