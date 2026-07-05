@@ -37,11 +37,12 @@
 		"provenance": true
 	},
 	"scripts": {
-		"build": "tsc -p tsconfig.json",
+		"build": "tsc -p tsconfig.build.json",
+		"typecheck": "tsc -p tsconfig.json",
 		"clean": "rm -rf dist",
 		"dev": "tsx src/cli.ts",
 		"test": "node --import tsx --test test/*.test.ts",
-		"prepublishOnly": "npm run clean && npm run build && npm test"
+		"prepublishOnly": "npm run clean && npm run typecheck && npm run build && npm test"
 	},
 	"dependencies": {
 		"chalk": "^5.3.0",
