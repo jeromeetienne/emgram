@@ -1,4 +1,4 @@
-import { access, mkdir, writeFile } from 'node:fs/promises';
+import { access, chmod, mkdir, writeFile } from 'node:fs/promises';
 import { execFileSync } from 'node:child_process';
 import { join, resolve } from 'node:path';
 import { WikiTemplate } from '../templates/wiki_template.js';
@@ -10,6 +10,12 @@ export type InitOptions = {
 };
 
 const ENGRAM_VERSION = '0.1.0';
+
+const PRE_COMMIT_HOOK = `#!/bin/sh
+# engram: keep the wiki consistent before committing
+command -v engram >/dev/null 2>&1 || { echo "engram not on PATH; skipping checks"; exit 0; }
+engram validate . && engram lint .
+`;
 
 export class Init {
 	static async run(dir: string, options: InitOptions): Promise<number> {
@@ -31,7 +37,7 @@ export class Init {
 		}
 
 		if (options.git === true) {
-			Init.gitInit(root);
+			await Init.installGit(root);
 		}
 
 		Reporter.success(`created wiki at ${root}`);
@@ -48,12 +54,15 @@ export class Init {
 		}
 	}
 
-	private static gitInit(root: string): void {
+	private static async installGit(root: string): Promise<void> {
 		try {
 			execFileSync('git', ['init', '-q'], { cwd: root, stdio: 'ignore' });
-			Reporter.info('initialized a git repository.');
+			const hookPath = join(root, '.git', 'hooks', 'pre-commit');
+			await writeFile(hookPath, PRE_COMMIT_HOOK, 'utf8');
+			await chmod(hookPath, 0o755);
+			Reporter.info('initialized a git repository with an engram pre-commit hook.');
 		} catch {
-			Reporter.warn('could not run git init (is git installed?)');
+			Reporter.warn('could not set up git (is git installed?)');
 		}
 	}
 }

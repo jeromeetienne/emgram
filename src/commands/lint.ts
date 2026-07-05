@@ -6,6 +6,7 @@ import { Reporter } from '../core/reporter.js';
 
 export type LintOptions = {
 	json: boolean;
+	strict: boolean;
 };
 
 export class Lint {
@@ -17,10 +18,11 @@ export class Lint {
 		const vocab = new Set((config?.data.types ?? []).map((type) => type.name.toLowerCase()));
 		const signals = Health.analyze(bundle, vocab);
 		const errors = signals.filter((signal) => signal.level === 'error');
+		const failed = errors.length > 0 || (options.strict === true && signals.length > 0);
 
 		if (options.json === true) {
-			Reporter.json({ ok: errors.length === 0, count: signals.length, signals });
-			return errors.length > 0 ? 1 : 0;
+			Reporter.json({ ok: failed === false, count: signals.length, signals });
+			return failed === true ? 1 : 0;
 		}
 
 		if (signals.length === 0) {
@@ -36,6 +38,6 @@ export class Lint {
 			}
 		}
 		Reporter.info(`${errors.length} error(s), ${signals.length - errors.length} warning(s)`);
-		return errors.length > 0 ? 1 : 0;
+		return failed === true ? 1 : 0;
 	}
 }

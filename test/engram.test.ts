@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { access, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { Bundle, ConceptId, Fmt, Health, IndexCmd, Init, LogWriter, MoveCmd, NewCmd, OkfParser, Slug, Validate, WikiIndex, WikiLink } from '../src/index.js';
+import { Bundle, ConceptId, Fmt, Health, IndexCmd, Init, LogCmd, LogWriter, MoveCmd, NewCmd, OkfParser, Slug, Validate, WikiIndex, WikiLink } from '../src/index.js';
 
 async function loadBundle(dir: string): Promise<Bundle> {
 	const bundle = new Bundle(dir);
@@ -241,4 +241,27 @@ test('lint reports each seeded defect exactly once', async () => {
 	assert.ok(kinds.has('dangling-source-ref'));
 	const keys = signals.map((signal) => `${signal.kind}|${signal.id}|${signal.detail}`);
 	assert.equal(new Set(keys).size, keys.length);
+});
+
+test('an end-to-end ingest leaves validate, index and lint consistent', async () => {
+	const dir = await tempWiki();
+	await writeFile(join(dir, 'sources', '2026-05-01_article.md'), `---\ntype: Source\nresource: https://example.com/article\ntimestamp: ${ISO}\n---\n\n# Article\n\nRaw captured markdown.\n`, 'utf8');
+	await writeFile(join(dir, 'summaries', 'article.md'), `---\ntype: Source Summary\ntitle: Summary of the Article\ndescription: What the article says.\nresource: https://example.com/article\ntimestamp: ${ISO}\nupdated: ${ISO}\nsources:\n  - sources/2026-05-01_article\n---\n\n# Summary\n\nIt describes the [Widget Pattern](../concepts/widget_pattern.md).\n\n# Citations\n\n[1] [Article](../sources/2026-05-01_article.md)\n`, 'utf8');
+	await writeFile(join(dir, 'concepts', 'widget_pattern.md'), `---\ntype: Pattern\ntitle: Widget Pattern\ndescription: A way to arrange widgets.\ntimestamp: ${ISO}\nupdated: ${ISO}\nsources:\n  - sources/2026-05-01_article\n---\n\nThe widget pattern.\n\n# See also\n\n- [Summary of the Article](../summaries/article.md)\n`, 'utf8');
+
+	await Fmt.run(dir, { check: false });
+	await IndexCmd.run(dir, { check: false });
+	const validateCode = await Validate.run(dir, { json: true, strict: true });
+	const indexCheck = await IndexCmd.run(dir, { check: true });
+	const signals = Health.analyze(await loadBundle(dir), new Set());
+	const bad = signals.filter((signal) => ['broken-link', 'orphan', 'source-without-summary', 'dangling-source-ref', 'duplicate-title', 'missing-index'].includes(signal.kind));
+	await LogCmd.run('Ingest', 'added the article', { path: dir, refs: ['summaries/article', 'concepts/widget_pattern'] });
+	const log = await readFile(join(dir, 'log.md'), 'utf8');
+	await rm(dir, { recursive: true, force: true });
+
+	assert.equal(validateCode, 0);
+	assert.equal(indexCheck, 0);
+	assert.deepEqual(bad, []);
+	assert.match(log, /## \d{4}-\d{2}-\d{2}/);
+	assert.match(log, /\*\*Ingest\*\*: added the article/);
 });

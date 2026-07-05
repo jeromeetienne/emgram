@@ -177,8 +177,9 @@ program
 	.argument('[path]', 'wiki folder', '.')
 	.description('Report mechanical health signals (broken links, orphans, stale pages, ...).')
 	.option('--json', 'print as JSON', false)
-	.action(async (path: string, options: { json: boolean }) => {
-		process.exitCode = await Lint.run(path, { json: options.json });
+	.option('--strict', 'exit non-zero if there is any signal at all', false)
+	.action(async (path: string, options: { json: boolean; strict: boolean }) => {
+		process.exitCode = await Lint.run(path, { json: options.json, strict: options.strict });
 	});
 
 program

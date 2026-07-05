@@ -50,7 +50,7 @@ export class Health {
 		};
 
 		for (const edge of graph.allBroken()) {
-			add({ level: 'error', kind: 'broken-link', id: edge.from, detail: `link "${edge.target}" points to nothing` });
+			add({ level: 'warning', kind: 'broken-link', id: edge.from, detail: `link "${edge.target}" points to nothing` });
 		}
 
 		for (const page of concepts) {
@@ -58,7 +58,7 @@ export class Health {
 			const sources = Health.stringArray(page.data['sources']);
 			for (const ref of sources) {
 				if (ids.has(ref) === false) {
-					add({ level: 'error', kind: 'dangling-source-ref', id: page.id, detail: `sources references missing page "${ref}"` });
+					add({ level: 'warning', kind: 'dangling-source-ref', id: page.id, detail: `sources references missing page "${ref}"` });
 				}
 			}
 			if (typeVocab.size > 0 && type.length > 0 && typeVocab.has(type.toLowerCase()) === false) {
