@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { ConceptId, Fmt, Init, OkfParser, Slug, Validate, WikiLink } from '../src/index.js';
+import { ConceptId, Fmt, IndexCmd, Init, LogWriter, OkfParser, Slug, Validate, WikiLink } from '../src/index.js';
 
 const GOLDEN = 'test/golden-wiki';
 const ISO = '2026-07-05T00:00:00Z';
@@ -98,4 +98,40 @@ test('fmt never rewrites a Source page body', async () => {
 	const content = await readFile(page, 'utf8');
 	await rm(dir, { recursive: true, force: true });
 	assert.equal(content, original);
+});
+
+test('index --check is clean on the golden wiki', async () => {
+	assert.equal(await IndexCmd.run(GOLDEN, { check: true }), 0);
+});
+
+test('index is idempotent and lists pages in the root catalog', async () => {
+	const dir = await tempWiki();
+	await writeFile(join(dir, 'concepts', 'a.md'), `---\ntype: Concept\ntitle: Alpha\ndescription: first\ntimestamp: ${ISO}\nupdated: ${ISO}\n---\n\nx\n`, 'utf8');
+	await IndexCmd.run(dir, { check: false });
+	const secondRun = await IndexCmd.run(dir, { check: true });
+	const rootIndex = await readFile(join(dir, 'index.md'), 'utf8');
+	const conceptsIndex = await readFile(join(dir, 'concepts', 'index.md'), 'utf8');
+	await rm(dir, { recursive: true, force: true });
+	assert.equal(secondRun, 0);
+	assert.match(rootIndex, /\[concepts\/\]\(concepts\/index\.md\) - 1 page/);
+	assert.match(conceptsIndex, /\[Alpha\]\(a\.md\) - first/);
+});
+
+test('LogWriter inserts newest-first under a date heading', () => {
+	const start = '# Log\n\n## 2026-07-05\n\n- **Init**: created the wiki.\n';
+	const once = LogWriter.append(start, { verb: 'Ingest', message: 'added source', date: '2026-07-05', refs: ['concepts/llm_wiki'] });
+	assert.match(once, /- \*\*Ingest\*\*: added source — \[concepts\/llm_wiki\]\(concepts\/llm_wiki\.md\)/);
+	assert.ok(once.indexOf('**Ingest**') < once.indexOf('**Init**'));
+	const twice = LogWriter.append(once, { verb: 'Lint', message: 'health check', date: '2026-07-06', refs: [] });
+	assert.ok(twice.indexOf('## 2026-07-06') < twice.indexOf('## 2026-07-05'));
+});
+
+test('a log file round-trips through the parser (no frontmatter)', () => {
+	let log = '# Log\n';
+	log = LogWriter.append(log, { verb: 'Init', message: 'created', date: '2026-07-05', refs: [] });
+	log = LogWriter.append(log, { verb: 'Ingest', message: 'src', date: '2026-07-05', refs: [] });
+	const parsed = OkfParser.parse(log);
+	assert.deepEqual(parsed.data, {});
+	assert.match(log, /^# Log\n/);
+	assert.match(log, /## 2026-07-05/);
 });

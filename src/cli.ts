@@ -3,6 +3,8 @@ import { Command } from 'commander';
 import { Init } from './commands/init.js';
 import { Validate } from './commands/validate.js';
 import { Fmt } from './commands/fmt.js';
+import { IndexCmd } from './commands/index_cmd.js';
+import { LogCmd } from './commands/log_cmd.js';
 
 const program = new Command();
 
@@ -38,6 +40,26 @@ program
 	.option('--check', 'report files that need formatting instead of writing', false)
 	.action(async (path: string, options: { check: boolean }) => {
 		process.exitCode = await Fmt.run(path, { check: options.check });
+	});
+
+program
+	.command('index')
+	.argument('[path]', 'wiki folder', '.')
+	.description('Regenerate the index.md catalog files from page frontmatter.')
+	.option('--check', 'report stale index files instead of writing', false)
+	.action(async (path: string, options: { check: boolean }) => {
+		process.exitCode = await IndexCmd.run(path, { check: options.check });
+	});
+
+program
+	.command('log')
+	.argument('<verb>', 'what happened, e.g. Ingest / Query / Lint')
+	.argument('<message>', 'one-line description')
+	.description('Append a dated entry to log.md (newest first).')
+	.option('--refs <ids...>', 'page ids to link from the entry', [])
+	.option('--path <dir>', 'wiki folder', '.')
+	.action(async (verb: string, message: string, options: { refs: string[]; path: string }) => {
+		process.exitCode = await LogCmd.run(verb, message, { path: options.path, refs: options.refs });
 	});
 
 await program.parseAsync(process.argv);

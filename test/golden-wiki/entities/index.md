@@ -1,3 +1,3 @@
 # entities
 
-Nothing here yet. `engram` fills this in.
+* [Andrej Karpathy](andrej_karpathy.md) - Described the LLM Wiki pattern.
