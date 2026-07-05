@@ -1,6 +1,6 @@
 {
 	"name": "@jeromeetienne/engram",
-	"version": "0.1.0",
+	"version": "0.1.1",
 	"description": "An LLM Wiki on the OKF format — a deterministic command line tool for OKF knowledge folders.",
 	"type": "module",
 	"bin": {
