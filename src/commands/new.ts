@@ -1,0 +1,108 @@
+import { access, mkdir, writeFile } from 'node:fs/promises';
+import { dirname, join, posix, resolve } from 'node:path';
+import { WikiConfig } from '../core/wiki_config.js';
+import { Slug } from '../core/slug.js';
+import { OkfParser } from '../core/okf_parser.js';
+import { Reporter } from '../core/reporter.js';
+
+export type NewOptions = {
+	path: string;
+	title?: string;
+	description?: string;
+	tags?: string[];
+	resource?: string;
+	source?: string[];
+	status?: string;
+};
+
+export class NewCmd {
+	static async run(type: string, conceptId: string, options: NewOptions): Promise<number> {
+		const root = resolve(options.path);
+		const config = await WikiConfig.load(root).catch(() => null);
+		const typeDef = config?.data.types.find((candidate) => candidate.name.toLowerCase() === type.toLowerCase());
+		const canonicalType = typeDef !== undefined ? typeDef.name : type;
+
+		let dir: string;
+		let rawSlug: string;
+		if (conceptId.includes('/') === true) {
+			dir = posix.dirname(conceptId);
+			rawSlug = posix.basename(conceptId);
+		} else if (typeDef !== undefined) {
+			dir = typeDef.dir;
+			rawSlug = conceptId;
+		} else {
+			Reporter.error(`unknown type "${type}" — include the folder in the id, e.g. concepts/${conceptId}`);
+			return 1;
+		}
+
+		if (typeDef !== undefined && dir !== typeDef.dir) {
+			Reporter.error(`type ${canonicalType} belongs in ${typeDef.dir}/, not ${dir}/`);
+			return 1;
+		}
+
+		const slug = Slug.fromTitle(rawSlug);
+		const id = `${dir}/${slug}`;
+		const absPath = join(root, `${id}.md`);
+		if (await NewCmd.pathExists(absPath) === true) {
+			Reporter.error(`page already exists: ${id}`);
+			return 1;
+		}
+
+		const content = NewCmd.render(canonicalType, slug, typeDef?.conventionalSections ?? [], options);
+		await mkdir(dirname(absPath), { recursive: true });
+		await writeFile(absPath, content, 'utf8');
+		Reporter.success(`created ${id}`);
+		Reporter.info('next: fill it in, then run engram index && engram validate');
+		return 0;
+	}
+
+	private static render(type: string, slug: string, sections: string[], options: NewOptions): string {
+		const now = new Date().toISOString();
+		const data: Record<string, unknown> = { type };
+		if (type === 'Source') {
+			if (options.title !== undefined) {
+				data['title'] = options.title;
+			}
+			if (options.resource !== undefined) {
+				data['resource'] = options.resource;
+			}
+			data['timestamp'] = now;
+		} else {
+			data['title'] = options.title ?? NewCmd.titleize(slug);
+			if (options.description !== undefined) {
+				data['description'] = options.description;
+			}
+			if (options.resource !== undefined) {
+				data['resource'] = options.resource;
+			}
+			if (options.tags !== undefined && options.tags.length > 0) {
+				data['tags'] = options.tags;
+			}
+			data['timestamp'] = now;
+			data['updated'] = now;
+			if (options.source !== undefined && options.source.length > 0) {
+				data['sources'] = options.source;
+			}
+			data['status'] = options.status ?? 'stub';
+		}
+		const body = sections.length > 0 ? `${sections.map((heading) => `${heading}\n`).join('\n')}` : '';
+		return OkfParser.serialize(data, body);
+	}
+
+	private static titleize(slug: string): string {
+		return slug
+			.split('_')
+			.filter((word) => word.length > 0)
+			.map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+			.join(' ');
+	}
+
+	private static async pathExists(target: string): Promise<boolean> {
+		try {
+			await access(target);
+			return true;
+		} catch {
+			return false;
+		}
+	}
+}

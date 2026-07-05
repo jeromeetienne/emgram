@@ -13,6 +13,7 @@ export { Bm25Index, type SearchDoc, type SearchHit } from './core/bm25_index.js'
 export { LinkGraph, type LinkEdge } from './core/link_graph.js';
 export { Cache, type IndexModel, type ModelPage } from './core/cache.js';
 export { WikiIndex, type SearchResult, type ReindexStats } from './core/wiki_index.js';
+export { Health, type LintSignal, type LintLevel, type StatusStats } from './core/health.js';
 export { Init, type InitOptions } from './commands/init.js';
 export { Validate, type ValidateOptions } from './commands/validate.js';
 export { Fmt, type FmtOptions } from './commands/fmt.js';
@@ -24,5 +25,9 @@ export { Links, type LinksOptions } from './commands/links.js';
 export { Show, type ShowOptions } from './commands/show.js';
 export { Whois, type WhoisOptions } from './commands/whois.js';
 export { Reindex } from './commands/reindex.js';
+export { NewCmd, type NewOptions } from './commands/new.js';
+export { MoveCmd, type MoveOptions } from './commands/move.js';
+export { Lint, type LintOptions } from './commands/lint.js';
+export { Status, type StatusOptions } from './commands/status.js';
 export { WikiTemplate, type WikiFile, type WikiTemplateParams } from './templates/wiki_template.js';
 export * from './core/okf_schemas.js';

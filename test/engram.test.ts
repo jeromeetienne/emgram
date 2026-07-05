@@ -1,9 +1,24 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { access, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { ConceptId, Fmt, IndexCmd, Init, LogWriter, OkfParser, Slug, Validate, WikiIndex, WikiLink } from '../src/index.js';
+import { Bundle, ConceptId, Fmt, Health, IndexCmd, Init, LogWriter, MoveCmd, NewCmd, OkfParser, Slug, Validate, WikiIndex, WikiLink } from '../src/index.js';
+
+async function loadBundle(dir: string): Promise<Bundle> {
+	const bundle = new Bundle(dir);
+	await bundle.load();
+	return bundle;
+}
+
+async function exists(path: string): Promise<boolean> {
+	try {
+		await access(path);
+		return true;
+	} catch {
+		return false;
+	}
+}
 
 const GOLDEN = 'test/golden-wiki';
 const ISO = '2026-07-05T00:00:00Z';
@@ -173,4 +188,57 @@ test('reindex writes a cache that the next open reuses', async () => {
 	await rm(dir, { recursive: true, force: true });
 	assert.ok(stats.pages >= 1);
 	assert.equal(results[0]?.id, 'concepts/a');
+});
+
+test('new creates a page and enforces type/dir and collision', async () => {
+	const dir = await tempWiki();
+	assert.equal(await NewCmd.run('Person', 'andrej_karpathy', { path: dir, title: 'Andrej Karpathy' }), 0);
+	const content = await readFile(join(dir, 'entities', 'andrej_karpathy.md'), 'utf8');
+	assert.match(content, /type: Person/);
+	assert.match(content, /title: Andrej Karpathy/);
+	assert.equal(await NewCmd.run('Person', 'concepts/x', { path: dir }), 1);
+	assert.equal(await NewCmd.run('Person', 'andrej_karpathy', { path: dir }), 1);
+	await rm(dir, { recursive: true, force: true });
+});
+
+test('move renames a page and fixes body links and frontmatter refs', async () => {
+	const dir = await tempWiki();
+	await writeFile(join(dir, 'concepts', 'a.md'), `---\ntype: Concept\ntitle: A\ndescription: d\ntimestamp: ${ISO}\nupdated: ${ISO}\n---\n\nhi\n`, 'utf8');
+	await writeFile(join(dir, 'concepts', 'b.md'), `---\ntype: Concept\ntitle: B\ndescription: d\ntimestamp: ${ISO}\nupdated: ${ISO}\nsources:\n  - concepts/a\n---\n\nSee [A](a.md).\n`, 'utf8');
+	const code = await MoveCmd.run('concepts/a', 'concepts/alpha', { path: dir, dryRun: false });
+	const b = await readFile(join(dir, 'concepts', 'b.md'), 'utf8');
+	const aGone = (await exists(join(dir, 'concepts', 'a.md'))) === false;
+	const alphaThere = await exists(join(dir, 'concepts', 'alpha.md'));
+	await rm(dir, { recursive: true, force: true });
+	assert.equal(code, 0);
+	assert.equal(aGone, true);
+	assert.equal(alphaThere, true);
+	assert.match(b, /\((?:\.\/)?alpha\.md\)/);
+	assert.match(b, /- concepts\/alpha/);
+});
+
+test('move --dry-run writes nothing', async () => {
+	const dir = await tempWiki();
+	await writeFile(join(dir, 'concepts', 'a.md'), `---\ntype: Concept\ntitle: A\ndescription: d\ntimestamp: ${ISO}\nupdated: ${ISO}\n---\n\nhi\n`, 'utf8');
+	await MoveCmd.run('concepts/a', 'concepts/alpha', { path: dir, dryRun: true });
+	const stillThere = await exists(join(dir, 'concepts', 'a.md'));
+	await rm(dir, { recursive: true, force: true });
+	assert.equal(stillThere, true);
+});
+
+test('lint is clean on the golden wiki', async () => {
+	const signals = Health.analyze(await loadBundle(GOLDEN), new Set());
+	assert.equal(signals.length, 0);
+});
+
+test('lint reports each seeded defect exactly once', async () => {
+	const dir = await tempWiki();
+	await writeFile(join(dir, 'concepts', 'a.md'), `---\ntype: Concept\ntitle: Alpha\ndescription: d\ntimestamp: ${ISO}\nupdated: ${ISO}\nsources:\n  - sources/ghost\n---\n\nSee [x](../concepts/ghost.md).\n`, 'utf8');
+	const signals = Health.analyze(await loadBundle(dir), new Set());
+	await rm(dir, { recursive: true, force: true });
+	const kinds = new Set(signals.map((signal) => signal.kind));
+	assert.ok(kinds.has('broken-link'));
+	assert.ok(kinds.has('dangling-source-ref'));
+	const keys = signals.map((signal) => `${signal.kind}|${signal.id}|${signal.detail}`);
+	assert.equal(new Set(keys).size, keys.length);
 });

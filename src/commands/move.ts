@@ -1,0 +1,185 @@
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { dirname, join, resolve } from 'node:path';
+import { Bundle, type LoadedPage } from '../core/bundle.js';
+import { OkfParser } from '../core/okf_parser.js';
+import { WikiLink } from '../core/wiki_link.js';
+import { Reporter } from '../core/reporter.js';
+
+export type MoveOptions = {
+	path: string;
+	dryRun: boolean;
+};
+
+type FileChange = {
+	relPath: string;
+	content: string;
+	note: string;
+};
+
+const LINK_RE = /(!?)\[([^\]]*)\]\(([^)]+)\)/g;
+
+export class MoveCmd {
+	static async run(oldId: string, newId: string, options: MoveOptions): Promise<number> {
+		const root = resolve(options.path);
+		const bundle = new Bundle(root);
+		await bundle.load();
+
+		const moving = bundle.byId(oldId);
+		if (moving === undefined || moving.kind !== 'concept') {
+			Reporter.error(`no such page: ${oldId}`);
+			return 1;
+		}
+		if (bundle.hasId(newId) === true) {
+			Reporter.error(`target already exists: ${newId}`);
+			return 1;
+		}
+
+		const changes: FileChange[] = [];
+
+		const movingIsSource = MoveCmd.isSource(moving);
+		const movedBody = movingIsSource === true ? moving.body : MoveCmd.rebaseOutbound(oldId, newId, moving.body);
+		const movedContent = movingIsSource === true
+			? await readFile(moving.absPath, 'utf8')
+			: OkfParser.serialize(moving.data, movedBody);
+		changes.push({ relPath: `${newId}.md`, content: movedContent, note: `move from ${oldId}` });
+
+		for (const page of bundle.concepts()) {
+			if (page.id === oldId) {
+				continue;
+			}
+			const isSource = MoveCmd.isSource(page);
+			const newData = MoveCmd.rewriteRefs(page.data, oldId, newId);
+			const dataChanged = JSON.stringify(newData) !== JSON.stringify(page.data);
+			if (isSource === true) {
+				if (dataChanged === true) {
+					Reporter.warn(`not editing immutable source with a reference to ${oldId}: ${page.id}`);
+				}
+				continue;
+			}
+			const newBody = MoveCmd.retargetInbound(page.id, page.body, oldId, newId);
+			if (newBody === page.body && dataChanged === false) {
+				continue;
+			}
+			changes.push({ relPath: page.relPath, content: OkfParser.serialize(newData, newBody), note: 'relink' });
+		}
+
+		if (options.dryRun === true) {
+			Reporter.info(`move ${oldId} -> ${newId}`);
+			for (const change of changes) {
+				Reporter.info(`  ${change.note}: ${change.relPath}`);
+			}
+			Reporter.info(`${changes.length} file(s) would change — remove --dry-run to apply`);
+			return 0;
+		}
+
+		for (const change of changes) {
+			const absPath = join(root, change.relPath);
+			await mkdir(dirname(absPath), { recursive: true });
+			await writeFile(absPath, change.content, 'utf8');
+		}
+		await rm(moving.absPath);
+
+		const broken = await MoveCmd.brokenAfter(root);
+		Reporter.success(`moved ${oldId} -> ${newId}; updated ${changes.length - 1} other file(s)`);
+		Reporter.info('next: run engram index to refresh the catalog');
+		if (broken.length > 0) {
+			for (const detail of broken) {
+				Reporter.warn(`broken link after move: ${detail}`);
+			}
+			return 1;
+		}
+		return 0;
+	}
+
+	private static isSource(page: LoadedPage): boolean {
+		return page.data['type'] === 'Source' || page.relPath.startsWith('sources/');
+	}
+
+	private static rebaseOutbound(oldId: string, newId: string, body: string): string {
+		return body.replace(LINK_RE, (full, bang: string, text: string, rawTarget: string) => {
+			const rewritten = MoveCmd.rewriteTarget(rawTarget.trim(), (toId) => toId, oldId, newId);
+			if (rewritten === null || bang === '!') {
+				return full;
+			}
+			return `[${text}](${rewritten})`;
+		});
+	}
+
+	private static retargetInbound(fromId: string, body: string, oldId: string, newId: string): string {
+		return body.replace(LINK_RE, (full, bang: string, text: string, rawTarget: string) => {
+			if (bang === '!') {
+				return full;
+			}
+			const target = rawTarget.trim();
+			if (WikiLink.isInternal(target) === false || WikiLink.isAbsolute(target) === true) {
+				return full;
+			}
+			const anchorIndex = target.indexOf('#');
+			const pathPart = anchorIndex >= 0 ? target.slice(0, anchorIndex) : target;
+			const anchor = anchorIndex >= 0 ? target.slice(anchorIndex) : '';
+			if (pathPart.length === 0) {
+				return full;
+			}
+			const toId = WikiLink.resolve(fromId, target);
+			if (toId !== oldId) {
+				return full;
+			}
+			return `[${text}](${WikiLink.toRelative(fromId, newId)}${anchor})`;
+		});
+	}
+
+	private static rewriteTarget(target: string, mapId: (toId: string) => string, baseOldId: string, baseNewId: string): string | null {
+		if (WikiLink.isInternal(target) === false || WikiLink.isAbsolute(target) === true) {
+			return null;
+		}
+		const anchorIndex = target.indexOf('#');
+		const pathPart = anchorIndex >= 0 ? target.slice(0, anchorIndex) : target;
+		const anchor = anchorIndex >= 0 ? target.slice(anchorIndex) : '';
+		if (pathPart.length === 0) {
+			return null;
+		}
+		const toId = WikiLink.resolve(baseOldId, target);
+		if (toId === null) {
+			return null;
+		}
+		return `${WikiLink.toRelative(baseNewId, mapId(toId))}${anchor}`;
+	}
+
+	private static rewriteRefs(data: Record<string, unknown>, oldId: string, newId: string): Record<string, unknown> {
+		const next: Record<string, unknown> = { ...data };
+		const sources = data['sources'];
+		if (Array.isArray(sources) === true) {
+			next['sources'] = (sources as unknown[]).map((entry) => (entry === oldId ? newId : entry));
+		}
+		if (data['superseded_by'] === oldId) {
+			next['superseded_by'] = newId;
+		}
+		if (data['resource'] === oldId || data['resource'] === `${oldId}.md`) {
+			next['resource'] = newId;
+		}
+		return next;
+	}
+
+	private static async brokenAfter(root: string): Promise<string[]> {
+		const bundle = new Bundle(root);
+		await bundle.load();
+		const ids = new Set(bundle.all().map((page) => page.id));
+		const broken: string[] = [];
+		for (const page of bundle.concepts()) {
+			for (const link of WikiLink.extract(page.body)) {
+				if (link.image === true || WikiLink.isInternal(link.target) === false) {
+					continue;
+				}
+				const pathPart = link.target.split('#')[0];
+				if (pathPart.length === 0) {
+					continue;
+				}
+				const toId = WikiLink.resolve(page.id, link.target);
+				if (toId !== null && ids.has(toId) === false) {
+					broken.push(`${page.id} -> ${link.target}`);
+				}
+			}
+		}
+		return broken;
+	}
+}

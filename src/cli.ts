@@ -11,6 +11,10 @@ import { Links } from './commands/links.js';
 import { Show } from './commands/show.js';
 import { Whois } from './commands/whois.js';
 import { Reindex } from './commands/reindex.js';
+import { NewCmd } from './commands/new.js';
+import { MoveCmd } from './commands/move.js';
+import { Lint } from './commands/lint.js';
+import { Status } from './commands/status.js';
 
 const program = new Command();
 
@@ -130,6 +134,60 @@ program
 	.description('Rebuild the search and link cache under .engram/cache.')
 	.action(async (path: string) => {
 		process.exitCode = await Reindex.run(path);
+	});
+
+program
+	.command('new')
+	.argument('<type>', 'concept type, e.g. Concept, Person, Source Summary')
+	.argument('<id>', 'page id or slug, e.g. concepts/llm_wiki or (with a known type) llm_wiki')
+	.description('Create a new page from a type template.')
+	.option('--path <dir>', 'wiki folder', '.')
+	.option('--title <title>', 'page title')
+	.option('--description <text>', 'one-line description')
+	.option('--tags <list>', 'comma-separated tags')
+	.option('--resource <uri>', 'canonical URI of the underlying asset')
+	.option('--source <ids...>', 'source page ids this page draws on')
+	.option('--status <status>', 'lifecycle status (default stub)')
+	.action(async (type: string, id: string, options: { path: string; title?: string; description?: string; tags?: string; resource?: string; source?: string[]; status?: string }) => {
+		const tags = options.tags === undefined ? undefined : options.tags.split(',').map((tag) => tag.trim()).filter((tag) => tag.length > 0);
+		process.exitCode = await NewCmd.run(type, id, {
+			path: options.path,
+			title: options.title,
+			description: options.description,
+			tags,
+			resource: options.resource,
+			source: options.source,
+			status: options.status,
+		});
+	});
+
+program
+	.command('move')
+	.argument('<old-id>', 'current page id')
+	.argument('<new-id>', 'new page id')
+	.description('Rename a page and fix every link and reference to it.')
+	.option('--path <dir>', 'wiki folder', '.')
+	.option('--dry-run', 'preview the changes without writing', false)
+	.action(async (oldId: string, newId: string, options: { path: string; dryRun: boolean }) => {
+		process.exitCode = await MoveCmd.run(oldId, newId, { path: options.path, dryRun: options.dryRun });
+	});
+
+program
+	.command('lint')
+	.argument('[path]', 'wiki folder', '.')
+	.description('Report mechanical health signals (broken links, orphans, stale pages, ...).')
+	.option('--json', 'print as JSON', false)
+	.action(async (path: string, options: { json: boolean }) => {
+		process.exitCode = await Lint.run(path, { json: options.json });
+	});
+
+program
+	.command('status')
+	.argument('[path]', 'wiki folder', '.')
+	.description('Show a dashboard of the wiki.')
+	.option('--json', 'print as JSON', false)
+	.action(async (path: string, options: { json: boolean }) => {
+		process.exitCode = await Status.run(path, { json: options.json });
 	});
 
 await program.parseAsync(process.argv);
