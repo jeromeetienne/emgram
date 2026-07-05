@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { ConceptId, Fmt, IndexCmd, Init, LogWriter, OkfParser, Slug, Validate, WikiLink } from '../src/index.js';
+import { ConceptId, Fmt, IndexCmd, Init, LogWriter, OkfParser, Slug, Validate, WikiIndex, WikiLink } from '../src/index.js';
 
 const GOLDEN = 'test/golden-wiki';
 const ISO = '2026-07-05T00:00:00Z';
@@ -134,4 +134,43 @@ test('a log file round-trips through the parser (no frontmatter)', () => {
 	assert.deepEqual(parsed.data, {});
 	assert.match(log, /^# Log\n/);
 	assert.match(log, /## 2026-07-05/);
+});
+
+test('search ranks the expected page first', async () => {
+	const index = await WikiIndex.open(GOLDEN, { rebuild: true });
+	const results = index.search('andrej karpathy', 5);
+	assert.equal(results[0]?.id, 'entities/andrej_karpathy');
+});
+
+test('whois resolves an alias to the entity', async () => {
+	const index = await WikiIndex.open(GOLDEN, { rebuild: true });
+	assert.deepEqual(index.whois('Karpathy').map((page) => page.id), ['entities/andrej_karpathy']);
+});
+
+test('inbound backlinks are computed from relative links', async () => {
+	const index = await WikiIndex.open(GOLDEN, { rebuild: true });
+	const inbound = index.inbound('concepts/llm_wiki');
+	assert.ok(inbound.includes('entities/andrej_karpathy'));
+	assert.ok(inbound.includes('summaries/karpathy_llm_wiki'));
+});
+
+test('links finds a broken link', async () => {
+	const dir = await tempWiki();
+	await writeFile(join(dir, 'concepts', 'a.md'), `---\ntype: Concept\ntitle: A\ndescription: d\ntimestamp: ${ISO}\nupdated: ${ISO}\n---\n\nSee [x](../concepts/missing.md).\n`, 'utf8');
+	const index = await WikiIndex.open(dir, { rebuild: true });
+	const broken = index.brokenFrom('concepts/a');
+	await rm(dir, { recursive: true, force: true });
+	assert.equal(broken.length, 1);
+	assert.equal(broken[0]?.toId, 'concepts/missing');
+});
+
+test('reindex writes a cache that the next open reuses', async () => {
+	const dir = await tempWiki();
+	await writeFile(join(dir, 'concepts', 'a.md'), `---\ntype: Concept\ntitle: Widgets\ndescription: about sprockets\ntimestamp: ${ISO}\nupdated: ${ISO}\n---\n\nbody\n`, 'utf8');
+	const stats = await WikiIndex.reindex(dir);
+	const index = await WikiIndex.open(dir, { rebuild: false });
+	const results = index.search('sprockets', 5);
+	await rm(dir, { recursive: true, force: true });
+	assert.ok(stats.pages >= 1);
+	assert.equal(results[0]?.id, 'concepts/a');
 });

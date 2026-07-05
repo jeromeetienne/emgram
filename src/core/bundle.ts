@@ -1,10 +1,10 @@
-import { readdir, readFile } from 'node:fs/promises';
-import { basename, join, relative } from 'node:path';
+import { readFile } from 'node:fs/promises';
+import { basename, relative } from 'node:path';
+import { FsWalk } from './fs_walk.js';
 import { OkfParser } from './okf_parser.js';
 import { ConceptId } from './concept_id.js';
 import { RESERVED_FILENAMES, SCHEMA_FILENAME } from './okf_schemas.js';
 
-const SKIP_DIRS = new Set(['.git', '.engram', 'node_modules', 'dist']);
 const RESERVED: readonly string[] = RESERVED_FILENAMES;
 
 export type PageKind = 'concept' | 'reserved' | 'schema';
@@ -28,7 +28,7 @@ export class Bundle {
 	}
 
 	async load(): Promise<void> {
-		const files = await Bundle.walk(this.root);
+		const files = await FsWalk.markdownFiles(this.root);
 		const loaded: LoadedPage[] = [];
 		for (const absPath of files) {
 			const relPath = relative(this.root, absPath).split('\\').join('/');
@@ -82,23 +82,5 @@ export class Bundle {
 			return 'reserved';
 		}
 		return 'concept';
-	}
-
-	private static async walk(dir: string): Promise<string[]> {
-		const out: string[] = [];
-		const entries = await readdir(dir, { withFileTypes: true });
-		for (const entry of entries) {
-			if (entry.isDirectory() === true) {
-				if (SKIP_DIRS.has(entry.name) === true) {
-					continue;
-				}
-				out.push(...(await Bundle.walk(join(dir, entry.name))));
-				continue;
-			}
-			if (entry.isFile() === true && entry.name.endsWith('.md') === true) {
-				out.push(join(dir, entry.name));
-			}
-		}
-		return out;
 	}
 }
