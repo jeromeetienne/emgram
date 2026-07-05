@@ -40,7 +40,7 @@
 		"build": "tsc -p tsconfig.json",
 		"clean": "rm -rf dist",
 		"dev": "tsx src/cli.ts",
-		"test": "node --test",
+		"test": "node --import tsx --test test/*.test.ts",
 		"prepublishOnly": "npm run clean && npm run build && npm test"
 	},
 	"dependencies": {

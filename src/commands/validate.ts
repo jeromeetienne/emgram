@@ -1,8 +1,8 @@
-import { readdir, readFile } from 'node:fs/promises';
-import { basename, join, relative, resolve } from 'node:path';
-import { OkfParser } from '../core/okf_parser.js';
+import { resolve } from 'node:path';
+import { Bundle } from '../core/bundle.js';
+import { WikiConfig } from '../core/wiki_config.js';
+import { WikiLink } from '../core/wiki_link.js';
 import { Reporter } from '../core/reporter.js';
-import { RESERVED_FILENAMES, SCHEMA_FILENAME } from '../core/okf_schemas.js';
 
 export type ValidateOptions = {
 	json: boolean;
@@ -15,31 +15,63 @@ type ValidateIssue = {
 	message: string;
 };
 
-const SKIP_DIRS = new Set(['.git', '.engram', 'node_modules', 'dist']);
-const RESERVED: readonly string[] = RESERVED_FILENAMES;
+const AUTHORED_RECOMMENDED = ['title', 'description', 'timestamp', 'updated'];
 
 export class Validate {
 	static async run(target: string, options: ValidateOptions): Promise<number> {
 		const root = resolve(target);
-		const files = await Validate.walk(root);
+		const bundle = new Bundle(root);
+		await bundle.load();
 		const issues: ValidateIssue[] = [];
-		let checked = 0;
 
-		for (const file of files) {
-			const base = basename(file);
-			if (base === SCHEMA_FILENAME || RESERVED.includes(base) === true) {
+		try {
+			await WikiConfig.load(root);
+		} catch (cause) {
+			issues.push({
+				level: 'warning',
+				file: '.engram/config.json',
+				message: `config is present but invalid: ${cause instanceof Error ? cause.message : String(cause)}`,
+			});
+		}
+
+		let checked = 0;
+		for (const page of bundle.concepts()) {
+			checked += 1;
+			if (page.error !== null) {
+				issues.push({ level: 'error', file: page.relPath, message: `invalid YAML frontmatter: ${page.error}` });
 				continue;
 			}
-			checked += 1;
-			const text = await readFile(file, 'utf8');
-			const parsed = OkfParser.parse(text);
-			const type = parsed.data['type'];
+			const type = page.data['type'];
 			if (typeof type !== 'string' || type.trim().length === 0) {
-				issues.push({
-					level: 'error',
-					file: relative(root, file),
-					message: 'missing or empty required field: type',
-				});
+				issues.push({ level: 'error', file: page.relPath, message: 'missing or empty required field: type' });
+				continue;
+			}
+
+			if (type === 'Source') {
+				if (Validate.isMissing(page.data, 'resource') === true) {
+					issues.push({ level: 'warning', file: page.relPath, message: 'Source page should have a resource' });
+				}
+				if (Validate.isMissing(page.data, 'timestamp') === true) {
+					issues.push({ level: 'warning', file: page.relPath, message: 'Source page should have a timestamp' });
+				}
+			} else {
+				for (const key of AUTHORED_RECOMMENDED) {
+					if (Validate.isMissing(page.data, key) === true) {
+						issues.push({ level: 'warning', file: page.relPath, message: `missing recommended field: ${key}` });
+					}
+				}
+			}
+
+			for (const link of WikiLink.extract(page.body)) {
+				if (link.image === true || WikiLink.isInternal(link.target) === false) {
+					continue;
+				}
+				if (WikiLink.isAbsolute(link.target) === true) {
+					issues.push({ level: 'warning', file: page.relPath, message: `absolute link "${link.target}" — use a relative link (run engram fmt)` });
+				}
+			}
+			if (WikiLink.extractWikilinks(page.body).length > 0) {
+				issues.push({ level: 'warning', file: page.relPath, message: 'uses [[wikilinks]] — use relative markdown links instead' });
 			}
 		}
 
@@ -68,21 +100,14 @@ export class Validate {
 		return failed === true ? 1 : 0;
 	}
 
-	private static async walk(dir: string): Promise<string[]> {
-		const out: string[] = [];
-		const entries = await readdir(dir, { withFileTypes: true });
-		for (const entry of entries) {
-			if (entry.isDirectory() === true) {
-				if (SKIP_DIRS.has(entry.name) === true) {
-					continue;
-				}
-				out.push(...(await Validate.walk(join(dir, entry.name))));
-				continue;
-			}
-			if (entry.isFile() === true && entry.name.endsWith('.md') === true) {
-				out.push(join(dir, entry.name));
-			}
+	private static isMissing(data: Record<string, unknown>, key: string): boolean {
+		const value = data[key];
+		if (value === undefined || value === null) {
+			return true;
 		}
-		return out;
+		if (typeof value === 'string' && value.trim().length === 0) {
+			return true;
+		}
+		return false;
 	}
 }

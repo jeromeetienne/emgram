@@ -1,0 +1,165 @@
+{
+	"engram_version": "0.1.0",
+	"types": [
+		{
+			"name": "Source",
+			"dir": "sources",
+			"conventionalSections": [],
+			"resourceRequired": true
+		},
+		{
+			"name": "Source Summary",
+			"dir": "summaries",
+			"conventionalSections": [
+				"# Summary",
+				"# Key Points",
+				"# Citations"
+			],
+			"resourceRequired": false
+		},
+		{
+			"name": "Person",
+			"dir": "entities",
+			"conventionalSections": [
+				"# See also"
+			],
+			"resourceRequired": false
+		},
+		{
+			"name": "Organization",
+			"dir": "entities",
+			"conventionalSections": [
+				"# See also"
+			],
+			"resourceRequired": false
+		},
+		{
+			"name": "Product",
+			"dir": "entities",
+			"conventionalSections": [
+				"# See also"
+			],
+			"resourceRequired": false
+		},
+		{
+			"name": "Tool",
+			"dir": "entities",
+			"conventionalSections": [
+				"# See also"
+			],
+			"resourceRequired": false
+		},
+		{
+			"name": "Concept",
+			"dir": "concepts",
+			"conventionalSections": [
+				"# See also"
+			],
+			"resourceRequired": false
+		},
+		{
+			"name": "Method",
+			"dir": "concepts",
+			"conventionalSections": [
+				"# See also"
+			],
+			"resourceRequired": false
+		},
+		{
+			"name": "Pattern",
+			"dir": "concepts",
+			"conventionalSections": [
+				"# See also"
+			],
+			"resourceRequired": false
+		},
+		{
+			"name": "Metric",
+			"dir": "concepts",
+			"conventionalSections": [
+				"# See also"
+			],
+			"resourceRequired": false
+		},
+		{
+			"name": "Reference",
+			"dir": "concepts",
+			"conventionalSections": [
+				"# Citations"
+			],
+			"resourceRequired": true
+		},
+		{
+			"name": "Comparison",
+			"dir": "syntheses",
+			"conventionalSections": [
+				"# Comparison",
+				"# Citations"
+			],
+			"resourceRequired": false
+		},
+		{
+			"name": "Overview",
+			"dir": "syntheses",
+			"conventionalSections": [
+				"# Landscape",
+				"# Open Questions"
+			],
+			"resourceRequired": false
+		},
+		{
+			"name": "Synthesis",
+			"dir": "syntheses",
+			"conventionalSections": [
+				"# Thesis",
+				"# Evidence",
+				"# Citations"
+			],
+			"resourceRequired": false
+		},
+		{
+			"name": "Answer",
+			"dir": "answers",
+			"conventionalSections": [
+				"# Question",
+				"# Answer",
+				"# Citations"
+			],
+			"resourceRequired": false
+		},
+		{
+			"name": "Question",
+			"dir": "questions",
+			"conventionalSections": [
+				"# Question",
+				"# Why it matters",
+				"# Leads"
+			],
+			"resourceRequired": false
+		}
+	],
+	"layers": {
+		"raw": [
+			"sources"
+		],
+		"pages": [
+			"summaries",
+			"entities",
+			"concepts",
+			"syntheses",
+			"answers",
+			"questions"
+		],
+		"schema": []
+	},
+	"searchWeights": {
+		"title": 3,
+		"description": 2,
+		"tags": 2,
+		"body": 1
+	},
+	"linkPolicy": {
+		"form": "relative",
+		"allowWikilinks": false
+	}
+}

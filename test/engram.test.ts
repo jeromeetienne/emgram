@@ -1,0 +1,101 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { ConceptId, Fmt, Init, OkfParser, Slug, Validate, WikiLink } from '../src/index.js';
+
+const GOLDEN = 'test/golden-wiki';
+const ISO = '2026-07-05T00:00:00Z';
+
+async function tempWiki(): Promise<string> {
+	const dir = await mkdtemp(join(tmpdir(), 'engram-'));
+	await Init.run(dir, { force: true, git: false });
+	return dir;
+}
+
+test('OkfParser round-trips and preserves unknown keys', () => {
+	const text = '---\ntype: Concept\ncustom_key: kept\n---\n\nBody.\n';
+	const parsed = OkfParser.parse(text);
+	assert.equal(parsed.data['type'], 'Concept');
+	assert.equal(parsed.data['custom_key'], 'kept');
+	const reparsed = OkfParser.parse(OkfParser.serialize(parsed.data, parsed.body));
+	assert.equal(reparsed.data['custom_key'], 'kept');
+	assert.equal(reparsed.data['type'], 'Concept');
+});
+
+test('OkfParser treats a file without frontmatter as empty data', () => {
+	const parsed = OkfParser.parse('# just a heading\n');
+	assert.deepEqual(parsed.data, {});
+	assert.equal(parsed.body, '# just a heading\n');
+});
+
+test('Slug.fromTitle produces snake_case', () => {
+	assert.equal(Slug.fromTitle('LLM Wiki'), 'llm_wiki');
+	assert.equal(Slug.fromTitle('Andrej Karpathy!'), 'andrej_karpathy');
+	assert.equal(Slug.fromTitle('  Héllo, World  '), 'hello_world');
+	assert.equal(Slug.unique('llm_wiki', new Set(['llm_wiki'])), 'llm_wiki_2');
+});
+
+test('WikiLink relative and absolute detection', () => {
+	assert.equal(WikiLink.isAbsolute('/entities/x.md'), true);
+	assert.equal(WikiLink.isAbsolute('../entities/x.md'), false);
+	assert.equal(WikiLink.isInternal('https://example.com'), false);
+	assert.equal(WikiLink.isInternal('../a/b.md'), true);
+	assert.equal(WikiLink.toRelative('summaries/s', 'concepts/llm_wiki'), '../concepts/llm_wiki.md');
+	assert.equal(WikiLink.toRelative('concepts/a', 'concepts/b'), './b.md');
+});
+
+test('ConceptId path and id conversions', () => {
+	assert.equal(ConceptId.fromPath('entities/x.md'), 'entities/x');
+	assert.equal(ConceptId.toPath('entities/x'), 'entities/x.md');
+	assert.equal(ConceptId.dir('entities/x'), 'entities');
+	assert.equal(ConceptId.base('entities/x'), 'x');
+});
+
+test('validate passes on the golden wiki (strict, no warnings)', async () => {
+	assert.equal(await Validate.run(GOLDEN, { json: true, strict: true }), 0);
+});
+
+test('validate fails a page missing type', async () => {
+	const dir = await tempWiki();
+	await writeFile(join(dir, 'concepts', 'bad.md'), '---\ntitle: no type here\n---\n\nx\n', 'utf8');
+	const code = await Validate.run(dir, { json: true, strict: false });
+	await rm(dir, { recursive: true, force: true });
+	assert.equal(code, 1);
+});
+
+test('init then validate is clean', async () => {
+	const dir = await tempWiki();
+	const code = await Validate.run(dir, { json: true, strict: true });
+	await rm(dir, { recursive: true, force: true });
+	assert.equal(code, 0);
+});
+
+test('fmt is idempotent on the golden wiki', async () => {
+	assert.equal(await Fmt.run(GOLDEN, { check: true }), 0);
+});
+
+test('fmt rewrites an absolute link to relative and is then clean', async () => {
+	const dir = await tempWiki();
+	const page = join(dir, 'concepts', 'a.md');
+	await writeFile(page, `---\ntype: Concept\ntitle: A\ndescription: d\ntimestamp: ${ISO}\nupdated: ${ISO}\n---\n\nSee [B](/concepts/b.md).\n`, 'utf8');
+	await Fmt.run(dir, { check: false });
+	const check = await Fmt.run(dir, { check: true });
+	const content = await readFile(page, 'utf8');
+	await rm(dir, { recursive: true, force: true });
+	assert.equal(check, 0);
+	assert.match(content, /\(\.\/b\.md\)/);
+	assert.doesNotMatch(content, /\(\/concepts\/b\.md\)/);
+});
+
+test('fmt never rewrites a Source page body', async () => {
+	const dir = await tempWiki();
+	const page = join(dir, 'sources', '2026-07-05_x.md');
+	const original = `---\ntype: Source\nresource: https://example.com\ntimestamp: ${ISO}\n---\n\nSee [B](/concepts/b.md).\n`;
+	await writeFile(page, original, 'utf8');
+	await Fmt.run(dir, { check: false });
+	const content = await readFile(page, 'utf8');
+	await rm(dir, { recursive: true, force: true });
+	assert.equal(content, original);
+});

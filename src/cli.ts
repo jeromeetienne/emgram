@@ -2,6 +2,7 @@
 import { Command } from 'commander';
 import { Init } from './commands/init.js';
 import { Validate } from './commands/validate.js';
+import { Fmt } from './commands/fmt.js';
 
 const program = new Command();
 
@@ -28,6 +29,15 @@ program
 	.option('--strict', 'treat warnings as failures', false)
 	.action(async (path: string, options: { json: boolean; strict: boolean }) => {
 		process.exitCode = await Validate.run(path, { json: options.json, strict: options.strict });
+	});
+
+program
+	.command('fmt')
+	.argument('[path]', 'wiki folder to format', '.')
+	.description('Canonicalize page frontmatter and rewrite links to relative form.')
+	.option('--check', 'report files that need formatting instead of writing', false)
+	.action(async (path: string, options: { check: boolean }) => {
+		process.exitCode = await Fmt.run(path, { check: options.check });
 	});
 
 await program.parseAsync(process.argv);

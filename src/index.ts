@@ -1,6 +1,12 @@
 export { OkfParser, type ParsedPage } from './core/okf_parser.js';
 export { Reporter } from './core/reporter.js';
+export { ConceptId } from './core/concept_id.js';
+export { Slug } from './core/slug.js';
+export { WikiLink, type ExtractedLink } from './core/wiki_link.js';
+export { Bundle, type LoadedPage, type PageKind } from './core/bundle.js';
+export { WikiConfig } from './core/wiki_config.js';
 export { Init, type InitOptions } from './commands/init.js';
 export { Validate, type ValidateOptions } from './commands/validate.js';
+export { Fmt, type FmtOptions } from './commands/fmt.js';
 export { WikiTemplate, type WikiFile, type WikiTemplateParams } from './templates/wiki_template.js';
 export * from './core/okf_schemas.js';
