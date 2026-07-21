@@ -1,5 +1,7 @@
 # engram
 
+[![OKF BundleDex](https://bundledex.net/static-badge.svg)](https://bundledex.net)
+
 engram is a personal wiki that a language model writes and keeps up to date for
 you. You add sources; the model reads them and maintains a set of linked
 markdown pages. The files use the [Open Knowledge Format][okf] (OKF), so a wiki
