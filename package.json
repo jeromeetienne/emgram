@@ -13,6 +13,7 @@
 	},
 	"files": [
 		"dist",
+		"dotclaude_folder",
 		"README.md",
 		"LICENSE"
 	],
