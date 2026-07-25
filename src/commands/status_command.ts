@@ -10,7 +10,7 @@ import { Reporter } from '../core/reporter.js';
 ///////////////////////////////////////////////////////////////////////////////
 ///////////////////////////////////////////////////////////////////////////////
 
-/** Options for the `engram_prout status` command. */
+/** Options for the `mnemo_wiki status` command. */
 export type StatusCommandOptions = {
 	json: boolean;
 };

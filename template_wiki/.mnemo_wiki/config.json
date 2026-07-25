@@ -1,5 +1,5 @@
 {
-	"engram_prout_version": "{{ENGRAM_PROUT_VERSION}}",
+	"mnemo_wiki_version": "{{MNEMO_WIKI_VERSION}}",
 	"types": [
 		{
 			"name": "Source",

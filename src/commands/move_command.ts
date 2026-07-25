@@ -12,7 +12,7 @@ import { Reporter } from '../core/reporter.js';
 ///////////////////////////////////////////////////////////////////////////////
 ///////////////////////////////////////////////////////////////////////////////
 
-/** Options for the `engram_prout move` command. */
+/** Options for the `mnemo_wiki move` command. */
 export type MoveCommandOptions = {
 	path: string;
 	dryRun: boolean;
@@ -102,7 +102,7 @@ export class MoveCommand {
 
 		const broken = await MoveCommand._brokenAfter(root);
 		Reporter.success(`moved ${oldId} -> ${newId}; updated ${changes.length} other file(s)`);
-		Reporter.info('next: run engram_prout index to refresh the catalog');
+		Reporter.info('next: run mnemo_wiki index to refresh the catalog');
 		if (broken.length > 0) {
 			for (const detail of broken) {
 				Reporter.warn(`broken link after move: ${detail}`);
@@ -125,7 +125,7 @@ export class MoveCommand {
 			await FsPromises.rm(fromAbsPath);
 			return;
 		}
-		const tempPath = `${toAbsPath}.engram_prout-move`;
+		const tempPath = `${toAbsPath}.mnemo_wiki-move`;
 		await FsPromises.writeFile(tempPath, content, 'utf8');
 		await FsPromises.rm(fromAbsPath);
 		await FsPromises.rename(tempPath, toAbsPath);

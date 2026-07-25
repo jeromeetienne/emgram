@@ -8,7 +8,7 @@ import { Reporter } from '../core/reporter.js';
 ///////////////////////////////////////////////////////////////////////////////
 ///////////////////////////////////////////////////////////////////////////////
 
-/** Options for the `engram_prout whois` command. */
+/** Options for the `mnemo_wiki whois` command. */
 export type WhoisCommandOptions = {
 	json: boolean;
 };

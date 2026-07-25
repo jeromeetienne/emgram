@@ -44,7 +44,7 @@ export const SearchWeightsSchema = z.object({
 });
 
 export const WikiConfigSchema = z.object({
-	engram_prout_version: z.string(),
+	mnemo_wiki_version: z.string(),
 	types: z.array(TypeDefSchema),
 	layers: z.record(z.string(), z.array(z.string())),
 	searchWeights: SearchWeightsSchema,

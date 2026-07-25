@@ -17,7 +17,7 @@ export type WikiFile = {
 /** The values substituted into the template while it is copied. */
 export type WikiTemplateParams = {
 	date: string;
-	engramProutVersion: string;
+	mnemoWikiVersion: string;
 };
 
 /**
@@ -30,7 +30,7 @@ const TEMPLATE_ROOT = Url.fileURLToPath(new URL('../../template_wiki', import.me
 /**
  * A path segment written as dot_<name> in the template becomes .<name> in the
  * created wiki. Only .gitignore needs this: npm pack drops a file of that name
- * from the published tarball, while a folder such as .engram_prout/ survives and
+ * from the published tarball, while a folder such as .mnemo_wiki/ survives and
  * is stored under its real name.
  */
 const DOT_PREFIX = 'dot_';
@@ -88,7 +88,7 @@ export class WikiTemplate {
 		return content
 			.split('{{DATE}}')
 			.join(params.date)
-			.split('{{ENGRAM_PROUT_VERSION}}')
-			.join(params.engramProutVersion);
+			.split('{{MNEMO_WIKI_VERSION}}')
+			.join(params.mnemoWikiVersion);
 	}
 }

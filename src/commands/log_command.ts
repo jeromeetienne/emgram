@@ -12,7 +12,7 @@ import { Reporter } from '../core/reporter.js';
 
 const LOG_REL_PATH = 'wiki/log.md';
 
-/** Options for the `engram_prout log` command. */
+/** Options for the `mnemo_wiki log` command. */
 export type LogCommandOptions = {
 	path: string;
 	refs: string[];

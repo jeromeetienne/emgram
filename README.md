@@ -1,23 +1,23 @@
-# engram_prout
+# mnemo_wiki
 
-engram_prout builds and maintains a **language model wiki** stored in the **[Open Knowledge Format][okf]**. Two ideas, one folder:
+mnemo_wiki builds and maintains a **language model wiki** stored in the **[Open Knowledge Format][okf]**. Two ideas, one folder:
 
 - **A language model wiki**, the kind Andrej Karpathy describes in [his note on the subject][karpathy]: instead of a chat history you cannot search, the model keeps a real wiki for you. You hand it sources; it reads them and writes linked markdown pages about the people, ideas and things they contain, revising the existing pages as new sources arrive. The wiki, not the conversation, is where the knowledge lives.
 - **The Open Knowledge Format** (OKF), the [open specification][okf] that says what those files look like: a folder of plain markdown files, each with a small YAML frontmatter block. Nothing proprietary, no database, no server — readable in any text editor, viewable on GitHub, browsable with backlinks and a graph view in [Obsidian], and easy to keep in git.
 
-This package provides the `engram_prout` command line tool, run with `npx`. It does the mechanical work: creating a wiki, checking it, building the index, searching, linking, and tidying. **It never calls a language model itself.** The thinking — reading sources, writing pages, answering questions — is done by a [Claude Code] agent that follows the `CLAUDE.md` file inside each wiki. The tool is the hands; the agent is the head.
+This package provides the `mnemo_wiki` command line tool, run with `npx`. It does the mechanical work: creating a wiki, checking it, building the index, searching, linking, and tidying. **It never calls a language model itself.** The thinking — reading sources, writing pages, answering questions — is done by a [Claude Code] agent that follows the `CLAUDE.md` file inside each wiki. The tool is the hands; the agent is the head.
 
 ## How it fits together
 
 ```
-you ── add a source ──▶  Claude Code agent  ──uses──▶  engram_prout (this tool)
+you ── add a source ──▶  Claude Code agent  ──uses──▶  mnemo_wiki (this tool)
                          reads CLAUDE.md              validate · index · search
                          writes the pages             links · lint · move · log
 ```
 
 - **You** drop a source into the wiki and say "ingest this".
 - **The agent** reads it, writes a summary and the pages it touches, and links everything together — following the routines in `CLAUDE.md`.
-- **engram_prout** keeps it all honest: it checks the format, rebuilds the catalog, finds broken links and orphans, and searches — deterministically, the same way every time.
+- **mnemo_wiki** keeps it all honest: it checks the format, rebuilds the catalog, finds broken links and orphans, and searches — deterministically, the same way every time.
 
 ## The three layers
 
@@ -27,7 +27,7 @@ you ── add a source ──▶  Claude Code agent  ──uses──▶  engra
 
 ## Requirements
 
-- **Node.js 18 or later.** There is nothing to install for engram_prout itself: every command below is run with `npx`, which fetches the tool on demand.
+- **Node.js 18 or later.** There is nothing to install for mnemo_wiki itself: every command below is run with `npx`, which fetches the tool on demand.
 - **[Claude Code].** The wiki is written by the agent, not by this tool. Without it you have a folder of markdown and a set of checking commands, but nothing that reads your sources or writes your pages.
 
 ## Getting started
@@ -37,7 +37,7 @@ From nothing to a wiki that answers questions, in about five minutes.
 ### 1. Create the wiki
 
 ```sh
-npx engram_prout init my-wiki
+npx mnemo_wiki init my-wiki
 ```
 
 That folder is the whole thing — no database, no server, nothing hidden:
@@ -55,7 +55,7 @@ my-wiki/
 		syntheses/         comparisons and overviews across sources
 		answers/           questions you asked, answered and filed
 		questions/         open questions worth looking into
-	.engram_prout/         the tool's own configuration and search cache
+	.mnemo_wiki/         the tool's own configuration and search cache
 ```
 
 Every folder starts empty apart from an `index.md`. Nothing here is written yet.
@@ -125,15 +125,15 @@ The agent looks for broken links, pages nothing links to, sources with no summar
 You can also check the wiki yourself, without the agent:
 
 ```sh
-npx engram_prout status
+npx mnemo_wiki status
 ```
 
 ```sh
-npx engram_prout validate
+npx mnemo_wiki validate
 ```
 
 ```sh
-npx engram_prout lint
+npx mnemo_wiki lint
 ```
 
 Those three report, in order: a dashboard of pages, sources, links and the last log entry; whether the folder is a well-formed wiki; and any broken links, orphans or stale pages.
@@ -146,33 +146,33 @@ A wiki is an ordinary folder, so you can put it under version control yourself w
 
 | command | what it does |
 | --- | --- |
-| `npx engram_prout init [dir]` | create a new wiki (a folder) |
-| `npx engram_prout validate [path]` | check the folder is a well-formed OKF wiki |
-| `npx engram_prout lint [path]` | report broken links, orphans, stale pages, duplicates |
-| `npx engram_prout status [path]` | a dashboard of the wiki |
+| `npx mnemo_wiki init [dir]` | create a new wiki (a folder) |
+| `npx mnemo_wiki validate [path]` | check the folder is a well-formed OKF wiki |
+| `npx mnemo_wiki lint [path]` | report broken links, orphans, stale pages, duplicates |
+| `npx mnemo_wiki status [path]` | a dashboard of the wiki |
 
 **Write and maintain**
 
 | command | what it does |
 | --- | --- |
-| `npx engram_prout new <type> <id>` | create a page from its type template |
-| `npx engram_prout fmt [path]` | tidy frontmatter and rewrite links to relative form |
-| `npx engram_prout move <old> <new>` | rename a page and fix every link and reference to it |
-| `npx engram_prout index [path]` | rebuild the `index.md` catalog files |
-| `npx engram_prout log <verb> <message>` | append a dated entry to `log.md` |
+| `npx mnemo_wiki new <type> <id>` | create a page from its type template |
+| `npx mnemo_wiki fmt [path]` | tidy frontmatter and rewrite links to relative form |
+| `npx mnemo_wiki move <old> <new>` | rename a page and fix every link and reference to it |
+| `npx mnemo_wiki index [path]` | rebuild the `index.md` catalog files |
+| `npx mnemo_wiki log <verb> <message>` | append a dated entry to `log.md` |
 
 **Find and navigate**
 
 | command | what it does |
 | --- | --- |
-| `npx engram_prout search <query> [path]` | search the pages (BM25 over title, description, tags, body) |
-| `npx engram_prout ls [path]` | list pages, filter by `--type` or `--tag` |
-| `npx engram_prout links <id> [path]` | a page's inbound, outbound, and broken links |
-| `npx engram_prout show <id> [path]` | a page's frontmatter and links |
-| `npx engram_prout whois <name> [path]` | resolve a name or alias to matching pages |
-| `npx engram_prout reindex [path]` | rebuild the search cache under `.engram_prout/` |
+| `npx mnemo_wiki search <query> [path]` | search the pages (BM25 over title, description, tags, body) |
+| `npx mnemo_wiki ls [path]` | list pages, filter by `--type` or `--tag` |
+| `npx mnemo_wiki links <id> [path]` | a page's inbound, outbound, and broken links |
+| `npx mnemo_wiki show <id> [path]` | a page's frontmatter and links |
+| `npx mnemo_wiki whois <name> [path]` | resolve a name or alias to matching pages |
+| `npx mnemo_wiki reindex [path]` | rebuild the search cache under `.mnemo_wiki/` |
 
-Most read commands take `--json` for scripting. Run `npx engram_prout <command> --help` for the full options.
+Most read commands take `--json` for scripting. Run `npx mnemo_wiki <command> --help` for the full options.
 
 ## About the format
 
@@ -180,7 +180,7 @@ A wiki is an OKF bundle. The only required frontmatter field is `type`; `index.m
 
 - The format is specified in the [OKF specification][okf].
 - The idea it serves is described in [Andrej Karpathy's note on language model wikis][karpathy].
-- How this particular tool implements both is [issue #2](https://github.com/jeromeetienne/engram_prout/issues/2).
+- How this particular tool implements both is [issue #2](https://github.com/jeromeetienne/mnemo_wiki/issues/2).
 
 ## License
 

@@ -24,7 +24,7 @@ const GOLDEN = 'test/golden-wiki';
 const ISO = '2026-07-05T00:00:00Z';
 
 async function tempWiki(): Promise<string> {
-	const dir = await mkdtemp(join(tmpdir(), 'engram_prout-'));
+	const dir = await mkdtemp(join(tmpdir(), 'mnemo_wiki-'));
 	await InitCommand.run(dir, { force: true });
 	return dir;
 }
@@ -128,13 +128,13 @@ test('index --check is clean on a brand-new wiki', async () => {
 
 test('a brand-new wiki carries the same template files as the golden wiki', async () => {
 	const dir = await tempWiki();
-	const freshConfig = JSON.parse(await readFile(join(dir, '.engram_prout', 'config.json'), 'utf8')) as Record<string, unknown>;
-	const goldenConfig = JSON.parse(await readFile(join(GOLDEN, '.engram_prout', 'config.json'), 'utf8')) as Record<string, unknown>;
+	const freshConfig = JSON.parse(await readFile(join(dir, '.mnemo_wiki', 'config.json'), 'utf8')) as Record<string, unknown>;
+	const goldenConfig = JSON.parse(await readFile(join(GOLDEN, '.mnemo_wiki', 'config.json'), 'utf8')) as Record<string, unknown>;
 	const freshClaudeMd = await readFile(join(dir, 'CLAUDE.md'), 'utf8');
 	const goldenClaudeMd = await readFile(join(GOLDEN, 'CLAUDE.md'), 'utf8');
 	await rm(dir, { recursive: true, force: true });
-	delete freshConfig['engram_prout_version'];
-	delete goldenConfig['engram_prout_version'];
+	delete freshConfig['mnemo_wiki_version'];
+	delete goldenConfig['mnemo_wiki_version'];
 	assert.deepEqual(freshConfig, goldenConfig);
 	assert.equal(freshClaudeMd, goldenClaudeMd);
 });

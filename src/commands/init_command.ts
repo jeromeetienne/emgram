@@ -12,7 +12,7 @@ import { Reporter } from '../core/reporter.js';
 ///////////////////////////////////////////////////////////////////////////////
 ///////////////////////////////////////////////////////////////////////////////
 
-/** Options for the `engram_prout init` command. */
+/** Options for the `mnemo_wiki init` command. */
 export type InitCommandOptions = {
 	force: boolean;
 };
@@ -31,7 +31,7 @@ export class InitCommand {
 
 		const date = new Date().toISOString().slice(0, 10);
 		await FsPromises.mkdir(root, { recursive: true });
-		const templateFiles = await WikiTemplate.files({ date, engramProutVersion: PkgVersion.current() });
+		const templateFiles = await WikiTemplate.files({ date, mnemoWikiVersion: PkgVersion.current() });
 		for (const file of templateFiles) {
 			const absPath = Path.join(root, file.path);
 			await FsPromises.mkdir(Path.dirname(absPath), { recursive: true });
@@ -46,8 +46,8 @@ export class InitCommand {
 
 	/**
 	 * Rewrites the index.md files the template just copied, using the same code
-	 * `engram_prout index` uses, so a brand-new wiki already passes
-	 * `engram_prout index --check` and the template holds no second copy of that
+	 * `mnemo_wiki index` uses, so a brand-new wiki already passes
+	 * `mnemo_wiki index --check` and the template holds no second copy of that
 	 * generated text.
 	 */
 	private static async _writeIndexes(root: string): Promise<void> {

@@ -10,7 +10,7 @@ import { Reporter } from '../core/reporter.js';
 ///////////////////////////////////////////////////////////////////////////////
 ///////////////////////////////////////////////////////////////////////////////
 
-/** Options for the `engram_prout lint` command. */
+/** Options for the `mnemo_wiki lint` command. */
 export type LintCommandOptions = {
 	json: boolean;
 	strict: boolean;

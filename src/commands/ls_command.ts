@@ -8,7 +8,7 @@ import { Reporter } from '../core/reporter.js';
 ///////////////////////////////////////////////////////////////////////////////
 ///////////////////////////////////////////////////////////////////////////////
 
-/** Options for the `engram_prout ls` command. */
+/** Options for the `mnemo_wiki ls` command. */
 export type LsCommandOptions = {
 	type?: string;
 	tag?: string;

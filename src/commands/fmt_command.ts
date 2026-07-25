@@ -12,7 +12,7 @@ import { Reporter } from '../core/reporter.js';
 ///////////////////////////////////////////////////////////////////////////////
 ///////////////////////////////////////////////////////////////////////////////
 
-/** Options for the `engram_prout fmt` command. */
+/** Options for the `mnemo_wiki fmt` command. */
 export type FmtCommandOptions = {
 	check: boolean;
 };
@@ -65,7 +65,7 @@ export class FmtCommand {
 			for (const file of changed) {
 				Reporter.warn(`${file}: needs formatting`);
 			}
-			Reporter.info(`${changed.length} file(s) would change — run engram_prout fmt`);
+			Reporter.info(`${changed.length} file(s) would change — run mnemo_wiki fmt`);
 			return 1;
 		}
 

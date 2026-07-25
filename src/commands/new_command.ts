@@ -12,7 +12,7 @@ import { Reporter } from '../core/reporter.js';
 ///////////////////////////////////////////////////////////////////////////////
 ///////////////////////////////////////////////////////////////////////////////
 
-/** Options for the `engram_prout new` command. */
+/** Options for the `mnemo_wiki new` command. */
 export type NewCommandOptions = {
 	path: string;
 	title?: string;
@@ -66,7 +66,7 @@ export class NewCommand {
 		await FsPromises.mkdir(Path.dirname(absPath), { recursive: true });
 		await FsPromises.writeFile(absPath, content, 'utf8');
 		Reporter.success(`created ${id}`);
-		Reporter.info('next: fill it in, then run engram_prout index && engram_prout validate');
+		Reporter.info('next: fill it in, then run mnemo_wiki index && mnemo_wiki validate');
 		return 0;
 	}
 

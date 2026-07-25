@@ -8,7 +8,7 @@ import { Reporter } from '../core/reporter.js';
 ///////////////////////////////////////////////////////////////////////////////
 ///////////////////////////////////////////////////////////////////////////////
 
-/** Options for the `engram_prout links` command. */
+/** Options for the `mnemo_wiki links` command. */
 export type LinksCommandOptions = {
 	in: boolean;
 	out: boolean;

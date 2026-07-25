@@ -10,8 +10,8 @@ dist/
 # Package archives produced by "npm pack"
 *.tgz
 
-# Local cache of the engram_prout tool, rebuilt on demand
-.engram_prout/cache/
+# Local cache of the mnemo_wiki tool, rebuilt on demand
+.mnemo_wiki/cache/
 
 # Scratch directory for temporary local files
 tmp/

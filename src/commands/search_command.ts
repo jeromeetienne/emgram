@@ -8,7 +8,7 @@ import { Reporter } from '../core/reporter.js';
 ///////////////////////////////////////////////////////////////////////////////
 ///////////////////////////////////////////////////////////////////////////////
 
-/** Options for the `engram_prout search` command. */
+/** Options for the `mnemo_wiki search` command. */
 export type SearchCommandOptions = {
 	limit: number;
 	json: boolean;

@@ -10,7 +10,7 @@ import { Reporter } from '../core/reporter.js';
 ///////////////////////////////////////////////////////////////////////////////
 ///////////////////////////////////////////////////////////////////////////////
 
-/** Options for the `engram_prout validate` command. */
+/** Options for the `mnemo_wiki validate` command. */
 export type ValidateCommandOptions = {
 	json: boolean;
 	strict: boolean;
@@ -38,7 +38,7 @@ export class ValidateCommand {
 		} catch (cause) {
 			issues.push({
 				level: 'warning',
-				file: '.engram_prout/config.json',
+				file: '.mnemo_wiki/config.json',
 				message: `config is present but invalid: ${cause instanceof Error ? cause.message : String(cause)}`,
 			});
 		}
@@ -76,7 +76,7 @@ export class ValidateCommand {
 					continue;
 				}
 				if (WikiLink.isAbsolute(link.target) === true) {
-					issues.push({ level: 'warning', file: page.relPath, message: `absolute link "${link.target}" — use a relative link (run engram_prout fmt)` });
+					issues.push({ level: 'warning', file: page.relPath, message: `absolute link "${link.target}" — use a relative link (run mnemo_wiki fmt)` });
 				}
 			}
 			if (WikiLink.extractWikilinks(page.body).length > 0) {

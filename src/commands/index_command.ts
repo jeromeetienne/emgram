@@ -10,7 +10,7 @@ import { Reporter } from '../core/reporter.js';
 ///////////////////////////////////////////////////////////////////////////////
 ///////////////////////////////////////////////////////////////////////////////
 
-/** Options for the `engram_prout index` command. */
+/** Options for the `mnemo_wiki index` command. */
 export type IndexCommandOptions = {
 	check: boolean;
 };
@@ -45,7 +45,7 @@ export class IndexCommand {
 			for (const path of stale) {
 				Reporter.warn(`${path}: out of date`);
 			}
-			Reporter.info(`${stale.length} index file(s) would change — run engram_prout index`);
+			Reporter.info(`${stale.length} index file(s) would change — run mnemo_wiki index`);
 			return 1;
 		}
 

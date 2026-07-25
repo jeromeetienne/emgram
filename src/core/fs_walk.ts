@@ -1,7 +1,7 @@
 import { readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 
-const SKIP_DIRS = new Set(['.git', '.engram_prout', 'node_modules', 'dist']);
+const SKIP_DIRS = new Set(['.git', '.mnemo_wiki', 'node_modules', 'dist']);
 
 export class FsWalk {
 	static async markdownFiles(root: string): Promise<string[]> {

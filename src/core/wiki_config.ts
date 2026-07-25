@@ -10,7 +10,7 @@ export class WikiConfig {
 	}
 
 	static async load(root: string): Promise<WikiConfig | null> {
-		const path = join(root, '.engram_prout', 'config.json');
+		const path = join(root, '.mnemo_wiki', 'config.json');
 		let text: string;
 		try {
 			text = await readFile(path, 'utf8');
