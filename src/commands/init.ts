@@ -11,9 +11,9 @@ export type InitOptions = {
 };
 
 const PRE_COMMIT_HOOK = `#!/bin/sh
-# engram: keep the wiki consistent before committing
-command -v engram >/dev/null 2>&1 || { echo "engram not on PATH; skipping checks"; exit 0; }
-engram validate . && engram lint .
+# engram_prout: keep the wiki consistent before committing
+command -v engram_prout >/dev/null 2>&1 || { echo "engram_prout not on PATH; skipping checks"; exit 0; }
+engram_prout validate . && engram_prout lint .
 `;
 
 export class Init {
@@ -31,7 +31,7 @@ export class Init {
 		for (const relativeDir of WikiTemplate.dirs()) {
 			await mkdir(join(root, relativeDir), { recursive: true });
 		}
-		for (const file of WikiTemplate.files({ date, engramVersion: PkgVersion.current() })) {
+		for (const file of WikiTemplate.files({ date, engramProutVersion: PkgVersion.current() })) {
 			await writeFile(join(root, file.path), file.content, 'utf8');
 		}
 
@@ -59,7 +59,7 @@ export class Init {
 			const hookPath = join(root, '.git', 'hooks', 'pre-commit');
 			await writeFile(hookPath, PRE_COMMIT_HOOK, 'utf8');
 			await chmod(hookPath, 0o755);
-			Reporter.info('initialized a git repository with an engram pre-commit hook.');
+			Reporter.info('initialized a git repository with an engram_prout pre-commit hook.');
 		} catch {
 			Reporter.warn('could not set up git (is git installed?)');
 		}

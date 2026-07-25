@@ -57,7 +57,7 @@ export class NewCmd {
 		await mkdir(dirname(absPath), { recursive: true });
 		await writeFile(absPath, content, 'utf8');
 		Reporter.success(`created ${id}`);
-		Reporter.info('next: fill it in, then run engram index && engram validate');
+		Reporter.info('next: fill it in, then run engram_prout index && engram_prout validate');
 		return 0;
 	}
 

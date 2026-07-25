@@ -56,7 +56,7 @@ export class Fmt {
 			for (const file of changed) {
 				Reporter.warn(`${file}: needs formatting`);
 			}
-			Reporter.info(`${changed.length} file(s) would change — run engram fmt`);
+			Reporter.info(`${changed.length} file(s) would change — run engram_prout fmt`);
 			return 1;
 		}
 

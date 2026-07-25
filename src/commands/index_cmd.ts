@@ -36,7 +36,7 @@ export class IndexCmd {
 			for (const path of stale) {
 				Reporter.warn(`${path}: out of date`);
 			}
-			Reporter.info(`${stale.length} index file(s) would change — run engram index`);
+			Reporter.info(`${stale.length} index file(s) would change — run engram_prout index`);
 			return 1;
 		}
 

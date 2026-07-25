@@ -2,5 +2,5 @@ node_modules/
 dist/
 *.log
 *.tgz
-.engram/cache/
+.engram_prout/cache/
 tmp/

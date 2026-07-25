@@ -24,7 +24,7 @@ const GOLDEN = 'test/golden-wiki';
 const ISO = '2026-07-05T00:00:00Z';
 
 async function tempWiki(): Promise<string> {
-	const dir = await mkdtemp(join(tmpdir(), 'engram-'));
+	const dir = await mkdtemp(join(tmpdir(), 'engram_prout-'));
 	await Init.run(dir, { force: true, git: false });
 	return dir;
 }

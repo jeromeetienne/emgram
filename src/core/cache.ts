@@ -22,7 +22,7 @@ export type IndexModel = {
 	pages: ModelPage[];
 };
 
-const CACHE_DIR = '.engram/cache';
+const CACHE_DIR = '.engram_prout/cache';
 const CACHE_FILE = 'index.json';
 
 export class Cache {
@@ -33,7 +33,7 @@ export class Cache {
 			const info = await stat(absPath);
 			parts.push(`${relative(root, absPath)}:${info.size}:${Math.round(info.mtimeMs)}`);
 		}
-		const configPath = join(root, '.engram', 'config.json');
+		const configPath = join(root, '.engram_prout', 'config.json');
 		try {
 			const info = await stat(configPath);
 			parts.push(`config:${info.size}:${Math.round(info.mtimeMs)}`);

@@ -21,7 +21,7 @@ import { Status } from './commands/status.js';
 const program = new Command();
 
 program
-	.name('engram')
+	.name('engram_prout')
 	.description('An LLM Wiki on the OKF format — deterministic bookkeeping for a wiki folder.')
 	.version(PkgVersion.current());
 
@@ -133,7 +133,7 @@ program
 program
 	.command('reindex')
 	.argument('[path]', 'wiki folder', '.')
-	.description('Rebuild the search and link cache under .engram/cache.')
+	.description('Rebuild the search and link cache under .engram_prout/cache.')
 	.action(async (path: string) => {
 		process.exitCode = await Reindex.run(path);
 	});

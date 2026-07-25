@@ -93,7 +93,7 @@ export class MoveCmd {
 
 		const broken = await MoveCmd.brokenAfter(root);
 		Reporter.success(`moved ${oldId} -> ${newId}; updated ${changes.length} other file(s)`);
-		Reporter.info('next: run engram index to refresh the catalog');
+		Reporter.info('next: run engram_prout index to refresh the catalog');
 		if (broken.length > 0) {
 			for (const detail of broken) {
 				Reporter.warn(`broken link after move: ${detail}`);
@@ -116,7 +116,7 @@ export class MoveCmd {
 			await rm(fromAbsPath);
 			return;
 		}
-		const tempPath = `${toAbsPath}.engram-move`;
+		const tempPath = `${toAbsPath}.engram_prout-move`;
 		await writeFile(tempPath, content, 'utf8');
 		await rm(fromAbsPath);
 		await rename(tempPath, toAbsPath);

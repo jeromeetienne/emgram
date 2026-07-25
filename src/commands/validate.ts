@@ -29,7 +29,7 @@ export class Validate {
 		} catch (cause) {
 			issues.push({
 				level: 'warning',
-				file: '.engram/config.json',
+				file: '.engram_prout/config.json',
 				message: `config is present but invalid: ${cause instanceof Error ? cause.message : String(cause)}`,
 			});
 		}
@@ -67,7 +67,7 @@ export class Validate {
 					continue;
 				}
 				if (WikiLink.isAbsolute(link.target) === true) {
-					issues.push({ level: 'warning', file: page.relPath, message: `absolute link "${link.target}" — use a relative link (run engram fmt)` });
+					issues.push({ level: 'warning', file: page.relPath, message: `absolute link "${link.target}" — use a relative link (run engram_prout fmt)` });
 				}
 			}
 			if (WikiLink.extractWikilinks(page.body).length > 0) {

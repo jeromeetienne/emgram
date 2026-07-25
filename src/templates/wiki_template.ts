@@ -9,7 +9,7 @@ export type WikiFile = {
 
 export type WikiTemplateParams = {
 	date: string;
-	engramVersion: string;
+	engramProutVersion: string;
 };
 
 const PAGE_FOLDERS = [
@@ -23,17 +23,17 @@ const PAGE_FOLDERS = [
 
 const WIKI_INDEX = `# Wiki
 
-This is the main catalog. \`engram\` keeps it up to date — do not edit it by hand.
+This is the main catalog. \`engram_prout\` keeps it up to date — do not edit it by hand.
 `;
 
-const GITIGNORE = `.engram/cache/
+const GITIGNORE = `.engram_prout/cache/
 `;
 
 const CLAUDE_MD_URL = new URL('../../dotclaude_folder/CLAUDE.md', import.meta.url);
 
-function defaultConfig(engramVersion: string): WikiConfig {
+function defaultConfig(engramProutVersion: string): WikiConfig {
 	return {
-		engram_version: engramVersion,
+		engram_prout_version: engramProutVersion,
 		types: [
 			{ name: 'Source', dir: 'sources', conventionalSections: [], resourceRequired: true },
 			{ name: 'Source Summary', dir: 'wiki/summaries', conventionalSections: ['# Summary', '# Key Points', '# Citations'], resourceRequired: false },
@@ -65,7 +65,7 @@ function defaultConfig(engramVersion: string): WikiConfig {
 function folderIndex(name: string): string {
 	return `# ${name}
 
-Nothing here yet. \`engram\` fills this in.
+Nothing here yet. \`engram_prout\` fills this in.
 `;
 }
 
@@ -85,7 +85,7 @@ export class WikiTemplate {
 			'sources/raw',
 			'wiki',
 			...PAGE_FOLDERS,
-			'.engram',
+			'.engram_prout',
 		];
 	}
 
@@ -95,7 +95,7 @@ export class WikiTemplate {
 			{ path: 'wiki/log.md', content: initialLog(params.date) },
 			{ path: '.gitignore', content: GITIGNORE },
 			{ path: 'CLAUDE.md', content: WikiTemplate.claudeMd() },
-			{ path: '.engram/config.json', content: `${JSON.stringify(defaultConfig(params.engramVersion), null, '\t')}\n` },
+			{ path: '.engram_prout/config.json', content: `${JSON.stringify(defaultConfig(params.engramProutVersion), null, '\t')}\n` },
 			{ path: 'sources/index.md', content: folderIndex('sources') },
 		];
 		for (const folder of PAGE_FOLDERS) {
