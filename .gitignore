@@ -1,6 +1,17 @@
+# Dependencies installed by npm
 node_modules/
+
+# Compiled TypeScript output
 dist/
+
+# Log files written by tools and scripts
 *.log
+
+# Package archives produced by "npm pack"
 *.tgz
+
+# Local cache of the engram_prout tool, rebuilt on demand
 .engram_prout/cache/
+
+# Scratch directory for temporary local files
 tmp/
