@@ -1,6 +1,9 @@
 # engram_prout
 
-engram_prout is a personal wiki that a language model writes and keeps up to date for you. You add sources; the model reads them and maintains a set of linked markdown pages. The files use the [Open Knowledge Format][okf] (OKF), so a wiki is just plain markdown in a folder — nothing proprietary, readable in any text editor and browsable in [Obsidian].
+engram_prout builds and maintains a **language model wiki** stored in the **[Open Knowledge Format][okf]**. Two ideas, one folder:
+
+- **A language model wiki**, the kind Andrej Karpathy describes in [his note on the subject][karpathy]: instead of a chat history you cannot search, the model keeps a real wiki for you. You hand it sources; it reads them and writes linked markdown pages about the people, ideas and things they contain, revising the existing pages as new sources arrive. The wiki, not the conversation, is where the knowledge lives.
+- **The Open Knowledge Format** (OKF), the [open specification][okf] that says what those files look like: a folder of plain markdown files, each with a small YAML frontmatter block. Nothing proprietary, no database, no server — readable in any text editor, viewable on GitHub, browsable with backlinks and a graph view in [Obsidian], and easy to keep in git.
 
 This package provides the `engram_prout` command line tool, run with `npx`. It does the mechanical work: creating a wiki, checking it, building the index, searching, linking, and tidying. **It never calls a language model itself.** The thinking — reading sources, writing pages, answering questions — is done by a [Claude Code] agent that follows the `CLAUDE.md` file inside each wiki. The tool is the hands; the agent is the head.
 
@@ -173,9 +176,11 @@ Most read commands take `--json` for scripting. Run `npx engram_prout <command> 
 
 ## About the format
 
-A wiki is an OKF bundle: a folder of markdown files, each with a small YAML frontmatter block whose only required field is `type`. `index.md` and `log.md` are reserved and written by the tool. Links between pages are **relative** markdown links (like `../concepts/foo.md`) — never absolute paths and never `[[wikilinks]]` — so the folder stays portable and readable anywhere.
+A wiki is an OKF bundle. The only required frontmatter field is `type`; `index.md` and `log.md` are reserved names, written by the tool. Links between pages are **relative** markdown links (like `../concepts/foo.md`) — never absolute paths and never `[[wikilinks]]` — so the folder stays portable and readable anywhere.
 
-The idea of a wiki that a language model keeps up to date comes from Andrej Karpathy's [LLM wiki][karpathy]. The full spec and build plan is [issue #2](https://github.com/jeromeetienne/engram_prout/issues/2).
+- The format is specified in the [OKF specification][okf].
+- The idea it serves is described in [Andrej Karpathy's note on language model wikis][karpathy].
+- How this particular tool implements both is [issue #2](https://github.com/jeromeetienne/engram_prout/issues/2).
 
 ## License
 
