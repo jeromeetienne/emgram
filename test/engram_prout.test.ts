@@ -153,11 +153,11 @@ test('index is idempotent and lists pages in the wiki catalog', async () => {
 });
 
 test('LogWriter inserts newest-first under a date heading', () => {
-	const start = '# Log\n\n## 2026-07-05\n\n- **InitCommand**: created the wiki.\n';
+	const start = '# Log\n\n## 2026-07-05\n\n- **Init**: created the wiki.\n';
 	const once = LogWriter.append(start, { verb: 'Ingest', message: 'added source', date: '2026-07-05', refs: ['wiki/concepts/llm_wiki'] }, 'wiki/log');
 	assert.match(once, /- \*\*Ingest\*\*: added source — \[wiki\/concepts\/llm_wiki\]\(\.\/concepts\/llm_wiki\.md\)/);
-	assert.ok(once.indexOf('**Ingest**') < once.indexOf('**InitCommand**'));
-	const twice = LogWriter.append(once, { verb: 'LintCommand', message: 'health check', date: '2026-07-06', refs: [] }, 'wiki/log');
+	assert.ok(once.indexOf('**Ingest**') < once.indexOf('**Init**'));
+	const twice = LogWriter.append(once, { verb: 'Lint', message: 'health check', date: '2026-07-06', refs: [] }, 'wiki/log');
 	assert.ok(twice.indexOf('## 2026-07-06') < twice.indexOf('## 2026-07-05'));
 });
 
@@ -175,7 +175,7 @@ test('a log entry links to a file that really exists', async () => {
 
 test('a log file round-trips through the parser (no frontmatter)', () => {
 	let log = '# Log\n';
-	log = LogWriter.append(log, { verb: 'InitCommand', message: 'created', date: '2026-07-05', refs: [] }, 'wiki/log');
+	log = LogWriter.append(log, { verb: 'Init', message: 'created', date: '2026-07-05', refs: [] }, 'wiki/log');
 	log = LogWriter.append(log, { verb: 'Ingest', message: 'src', date: '2026-07-05', refs: [] }, 'wiki/log');
 	const parsed = OkfParser.parse(log);
 	assert.deepEqual(parsed.data, {});

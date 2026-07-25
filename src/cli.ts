@@ -64,7 +64,7 @@ program
 
 program
 	.command('log')
-	.argument('<verb>', 'what happened, e.g. Ingest / Query / LintCommand')
+	.argument('<verb>', 'what happened, e.g. Ingest / Query / Lint')
 	.argument('<message>', 'one-line description')
 	.description('Append a dated entry to log.md (newest first).')
 	.option('--refs <ids...>', 'page ids to link from the entry', [])
@@ -77,7 +77,7 @@ program
 	.command('search')
 	.argument('<query>', 'search terms')
 	.argument('[path]', 'wiki folder', '.')
-	.description('SearchCommand the pages (BM25 over title, description, tags, body).')
+	.description('Search the pages (BM25 over title, description, tags, body).')
 	.option('--limit <n>', 'maximum results', '10')
 	.option('--json', 'print results as JSON', false)
 	.action(async (query: string, path: string, options: { limit: string; json: boolean }) => {
@@ -100,7 +100,7 @@ program
 	.command('links')
 	.argument('<id>', 'page id, e.g. concepts/llm_wiki')
 	.argument('[path]', 'wiki folder', '.')
-	.description('ShowCommand a page\'s outbound, inbound, and broken links.')
+	.description('Show a page\'s outbound, inbound, and broken links.')
 	.option('--in', 'show only inbound links', false)
 	.option('--out', 'show only outbound links', false)
 	.option('--broken', 'show only broken links', false)
@@ -113,7 +113,7 @@ program
 	.command('show')
 	.argument('<id>', 'page id')
 	.argument('[path]', 'wiki folder', '.')
-	.description('ShowCommand a page\'s frontmatter and links.')
+	.description('Show a page\'s frontmatter and links.')
 	.option('--json', 'print as JSON', false)
 	.action(async (id: string, path: string, options: { json: boolean }) => {
 		process.exitCode = await ShowCommand.run(id, path, { json: options.json });
@@ -186,7 +186,7 @@ program
 program
 	.command('status')
 	.argument('[path]', 'wiki folder', '.')
-	.description('ShowCommand a dashboard of the wiki.')
+	.description('Show a dashboard of the wiki.')
 	.option('--json', 'print as JSON', false)
 	.action(async (path: string, options: { json: boolean }) => {
 		process.exitCode = await StatusCommand.run(path, { json: options.json });
