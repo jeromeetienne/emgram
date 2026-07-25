@@ -1,115 +1,94 @@
-import { readFileSync } from 'node:fs';
-import { posix } from 'node:path';
-import { type WikiConfig } from '../core/okf_schemas.js';
+import FsPromises from 'node:fs/promises';
+import Path from 'node:path';
+import Url from 'node:url';
 
+///////////////////////////////////////////////////////////////////////////////
+///////////////////////////////////////////////////////////////////////////////
+//	WikiTemplate — copies template_wiki/ into a new wiki, filling in the placeholders
+///////////////////////////////////////////////////////////////////////////////
+///////////////////////////////////////////////////////////////////////////////
+
+/** One file of a new wiki: the path relative to the wiki root, and its content. */
 export type WikiFile = {
 	path: string;
 	content: string;
 };
 
+/** The values substituted into the template while it is copied. */
 export type WikiTemplateParams = {
 	date: string;
 	engramProutVersion: string;
 };
 
-const PAGE_FOLDERS = [
-	'wiki/summaries',
-	'wiki/entities',
-	'wiki/concepts',
-	'wiki/syntheses',
-	'wiki/answers',
-	'wiki/questions',
-];
+/**
+ * The template lives at template_wiki/ in the package root, as a folder of real
+ * markdown and JSON files that mirrors the wiki being created. It is reached the
+ * same way from src/templates/ and from the compiled dist/templates/.
+ */
+const TEMPLATE_ROOT = Url.fileURLToPath(new URL('../../template_wiki', import.meta.url));
 
-const WIKI_INDEX = `# Wiki
+/**
+ * A path segment written as dot_<name> in the template becomes .<name> in the
+ * created wiki. Only .gitignore needs this: npm pack drops a file of that name
+ * from the published tarball, while a folder such as .engram_prout/ survives and
+ * is stored under its real name.
+ */
+const DOT_PREFIX = 'dot_';
 
-This is the main catalog. \`engram_prout\` keeps it up to date — do not edit it by hand.
-`;
-
-const GITIGNORE = `.engram_prout/cache/
-`;
-
-const CLAUDE_MD_URL = new URL('../../dotclaude_folder/CLAUDE.md', import.meta.url);
-
-function defaultConfig(engramProutVersion: string): WikiConfig {
-	return {
-		engram_prout_version: engramProutVersion,
-		types: [
-			{ name: 'Source', dir: 'sources', conventionalSections: [], resourceRequired: true },
-			{ name: 'Source Summary', dir: 'wiki/summaries', conventionalSections: ['# Summary', '# Key Points', '# Citations'], resourceRequired: false },
-			{ name: 'Person', dir: 'wiki/entities', conventionalSections: ['# See also'], resourceRequired: false },
-			{ name: 'Organization', dir: 'wiki/entities', conventionalSections: ['# See also'], resourceRequired: false },
-			{ name: 'Product', dir: 'wiki/entities', conventionalSections: ['# See also'], resourceRequired: false },
-			{ name: 'Tool', dir: 'wiki/entities', conventionalSections: ['# See also'], resourceRequired: false },
-			{ name: 'Concept', dir: 'wiki/concepts', conventionalSections: ['# See also'], resourceRequired: false },
-			{ name: 'Method', dir: 'wiki/concepts', conventionalSections: ['# See also'], resourceRequired: false },
-			{ name: 'Pattern', dir: 'wiki/concepts', conventionalSections: ['# See also'], resourceRequired: false },
-			{ name: 'Metric', dir: 'wiki/concepts', conventionalSections: ['# See also'], resourceRequired: false },
-			{ name: 'Reference', dir: 'wiki/concepts', conventionalSections: ['# Citations'], resourceRequired: true },
-			{ name: 'Comparison', dir: 'wiki/syntheses', conventionalSections: ['# Comparison', '# Citations'], resourceRequired: false },
-			{ name: 'Overview', dir: 'wiki/syntheses', conventionalSections: ['# Landscape', '# Open Questions'], resourceRequired: false },
-			{ name: 'Synthesis', dir: 'wiki/syntheses', conventionalSections: ['# Thesis', '# Evidence', '# Citations'], resourceRequired: false },
-			{ name: 'Answer', dir: 'wiki/answers', conventionalSections: ['# Question', '# Answer', '# Citations'], resourceRequired: false },
-			{ name: 'Question', dir: 'wiki/questions', conventionalSections: ['# Question', '# Why it matters', '# Leads'], resourceRequired: false },
-		],
-		layers: {
-			raw: ['sources'],
-			pages: PAGE_FOLDERS,
-			schema: [],
-		},
-		searchWeights: { title: 3, description: 2, tags: 2, body: 1 },
-		linkPolicy: { form: 'relative', allowWikilinks: false },
-	};
-}
-
-function folderIndex(name: string): string {
-	return `# ${name}
-
-Nothing here yet. \`engram_prout\` fills this in.
-`;
-}
-
-function initialLog(date: string): string {
-	return `# Log
-
-## ${date}
-
-- **Init**: created the wiki.
-`;
-}
-
+/** WikiTemplate copies template_wiki/ into a new wiki, filling in the placeholders. */
 export class WikiTemplate {
-	static dirs(): string[] {
-		return [
-			'sources',
-			'sources/raw',
-			'wiki',
-			...PAGE_FOLDERS,
-			'.engram_prout',
-		];
-	}
-
-	static files(params: WikiTemplateParams): WikiFile[] {
-		const files: WikiFile[] = [
-			{ path: 'wiki/index.md', content: WIKI_INDEX },
-			{ path: 'wiki/log.md', content: initialLog(params.date) },
-			{ path: '.gitignore', content: GITIGNORE },
-			{ path: 'CLAUDE.md', content: WikiTemplate.claudeMd() },
-			{ path: '.engram_prout/config.json', content: `${JSON.stringify(defaultConfig(params.engramProutVersion), null, '\t')}\n` },
-			{ path: 'sources/index.md', content: folderIndex('sources') },
-		];
-		for (const folder of PAGE_FOLDERS) {
-			files.push({ path: `${folder}/index.md`, content: folderIndex(posix.basename(folder)) });
+	/**
+	 * Reads the whole template and returns the files a new wiki is made of, with
+	 * the placeholders already substituted. Paths are relative to the wiki root
+	 * and use forward slashes.
+	 */
+	static async files(params: WikiTemplateParams): Promise<WikiFile[]> {
+		const templatePaths = await WikiTemplate._walk(TEMPLATE_ROOT);
+		const files: WikiFile[] = [];
+		for (const templatePath of templatePaths) {
+			const raw = await FsPromises.readFile(Path.join(TEMPLATE_ROOT, templatePath), 'utf8');
+			files.push({
+				path: WikiTemplate._targetPath(templatePath),
+				content: WikiTemplate._substitute(raw, params),
+			});
 		}
 		return files;
 	}
 
-	/**
-	 * The agent instructions shipped with every new wiki, kept as a real markdown
-	 * file in dotclaude_folder/ at the package root so it can be read and edited
-	 * like any other markdown. It ships as-is; nothing compiles it.
-	 */
-	private static claudeMd(): string {
-		return readFileSync(CLAUDE_MD_URL, 'utf8');
+	///////////////////////////////////////////////////////////////////////////////
+	///////////////////////////////////////////////////////////////////////////////
+	//	Helpers
+	///////////////////////////////////////////////////////////////////////////////
+	///////////////////////////////////////////////////////////////////////////////
+
+	/** Lists every file under dir, as forward-slash paths relative to dir, sorted. */
+	private static async _walk(dir: string): Promise<string[]> {
+		const entries = await FsPromises.readdir(dir, { withFileTypes: true, recursive: true });
+		const paths: string[] = [];
+		for (const entry of entries) {
+			if (entry.isFile() === false) {
+				continue;
+			}
+			const absPath = Path.join(entry.parentPath, entry.name);
+			paths.push(Path.relative(dir, absPath).split(Path.sep).join('/'));
+		}
+		paths.sort();
+		return paths;
+	}
+
+	/** Maps every dot_<name> segment of a template path back to .<name>. */
+	private static _targetPath(templatePath: string): string {
+		return templatePath
+			.split('/')
+			.map((segment) => (segment.startsWith(DOT_PREFIX) === true ? `.${segment.slice(DOT_PREFIX.length)}` : segment))
+			.join('/');
+	}
+
+	private static _substitute(content: string, params: WikiTemplateParams): string {
+		return content
+			.split('{{DATE}}')
+			.join(params.date)
+			.split('{{ENGRAM_PROUT_VERSION}}')
+			.join(params.engramProutVersion);
 	}
 }

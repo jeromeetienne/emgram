@@ -119,6 +119,26 @@ test('index --check is clean on the golden wiki', async () => {
 	assert.equal(await IndexCommand.run(GOLDEN, { check: true }), 0);
 });
 
+test('index --check is clean on a brand-new wiki', async () => {
+	const dir = await tempWiki();
+	const code = await IndexCommand.run(dir, { check: true });
+	await rm(dir, { recursive: true, force: true });
+	assert.equal(code, 0);
+});
+
+test('a brand-new wiki carries the same template files as the golden wiki', async () => {
+	const dir = await tempWiki();
+	const freshConfig = JSON.parse(await readFile(join(dir, '.engram_prout', 'config.json'), 'utf8')) as Record<string, unknown>;
+	const goldenConfig = JSON.parse(await readFile(join(GOLDEN, '.engram_prout', 'config.json'), 'utf8')) as Record<string, unknown>;
+	const freshClaudeMd = await readFile(join(dir, 'CLAUDE.md'), 'utf8');
+	const goldenClaudeMd = await readFile(join(GOLDEN, 'CLAUDE.md'), 'utf8');
+	await rm(dir, { recursive: true, force: true });
+	delete freshConfig['engram_prout_version'];
+	delete goldenConfig['engram_prout_version'];
+	assert.deepEqual(freshConfig, goldenConfig);
+	assert.equal(freshClaudeMd, goldenClaudeMd);
+});
+
 test('index is idempotent and lists pages in the wiki catalog', async () => {
 	const dir = await tempWiki();
 	await writeFile(join(dir, 'wiki', 'concepts', 'a.md'), `---\ntype: Concept\ntitle: Alpha\ndescription: first\ntimestamp: ${ISO}\nupdated: ${ISO}\n---\n\nx\n`, 'utf8');
