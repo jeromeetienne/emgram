@@ -27,37 +27,99 @@ you ── add a source ──▶  Claude Code agent  ──uses──▶  engra
 - **Node.js 18 or later.** There is nothing to install for engram_prout itself: every command below is run with `npx`, which fetches the tool on demand.
 - **[Claude Code].** The wiki is written by the agent, not by this tool. Without it you have a folder of markdown and a set of checking commands, but nothing that reads your sources or writes your pages.
 
-## Quick start
+## Getting started
 
-**1. Create the wiki.** It is just a folder.
+From nothing to a wiki that answers questions, in about five minutes.
+
+### 1. Create the wiki
 
 ```sh
 npx engram_prout init my-wiki
 ```
 
-**2. Move into it.**
+That folder is the whole thing — no database, no server, nothing hidden:
+
+```
+my-wiki/
+	CLAUDE.md              the agent's instructions
+	sources/               the raw material you add, never edited afterwards
+	wiki/                  every page the agent writes
+		index.md           the catalog, kept current by the tool
+		log.md             what changed and when
+		summaries/         one summary per source
+		entities/          people, organizations, products, tools
+		concepts/          ideas, methods, patterns, metrics
+		syntheses/         comparisons and overviews across sources
+		answers/           questions you asked, answered and filed
+		questions/         open questions worth looking into
+	.engram_prout/         the tool's own configuration and search cache
+```
+
+Every folder starts empty apart from an `index.md`. Nothing here is written yet.
+
+### 2. Start the agent
 
 ```sh
 cd my-wiki
 ```
 
-**3. Start the agent** in that folder. It reads the `CLAUDE.md` that `init` put there, which is what teaches it to keep the wiki.
-
 ```sh
 claude
 ```
 
-**4. Add a source.** Save whatever you want the wiki to know about — an article, a transcript, a set of notes — as a markdown file under `sources/`, named `YYYY-MM-DD_slug.md`.
+Start it from inside the wiki folder. That is where `CLAUDE.md` is, and reading that file is what turns a general assistant into the keeper of this particular wiki.
 
-**5. Ask the agent to ingest it**, in the Claude Code prompt:
+### 3. Feed it your first source
+
+Type this at the Claude Code prompt, with the address of an article you actually care about:
 
 ```
-ingest sources/2026-07-05_karpathy_llm_wiki.md
+ingest https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f
 ```
 
-The agent reads the source, writes a summary and the pages it touches, links them together, and leaves the wiki valid, indexed, and logged. From then on you can also ask it questions, and it will answer from the wiki and write the answer back into it.
+You do not create any file yourself. The agent fetches the article, saves it under `sources/` with a proper name and frontmatter, and then writes the wiki around it: a summary page, a page for each person, idea, or thing the article is about, links in both directions between them, an updated catalog, and a dated line in the log. It tells you what it changed when it is done.
 
-To see where things stand at any time, without the agent:
+A local file works the same way — `ingest ./notes/meeting.md` — and so does pasting the text and saying "ingest this".
+
+Your folder now has something in it:
+
+```
+my-wiki/
+	sources/
+		2026-07-05_karpathy_llm_wiki.md
+	wiki/
+		summaries/karpathy_llm_wiki.md
+		entities/andrej_karpathy.md
+		concepts/llm_wiki.md
+```
+
+### 4. Read what it wrote
+
+Open `wiki/index.md` and follow the links. It is ordinary markdown with ordinary relative links, so it reads fine in any text editor, on GitHub, or in [Obsidian] if you want the graph view and backlinks.
+
+### 5. Ask it things
+
+Once there is something in the wiki, ask in plain language:
+
+```
+what does the wiki say about context windows?
+```
+
+The agent searches the wiki, reads the pages that matter, and answers with citations linking back to them. Ask it to file the answer and it becomes a page of its own under `wiki/answers/`, linked from everything it cites — so the next person to ask finds the answer instead of rebuilding it.
+
+If it finds a gap or a contradiction, it writes a Question page rather than guessing.
+
+### 6. Keep it healthy
+
+After a few sources, ask for a sweep:
+
+```
+run a health check on the wiki
+```
+
+The agent looks for broken links, pages nothing links to, sources with no summary, duplicate pages, and claims a newer source has overturned. It proposes a batch of fixes and applies the ones you approve. It never deletes a page — retired pages get marked, not removed.
+
+You can also check the wiki yourself, without the agent:
 
 ```sh
 npx engram_prout status

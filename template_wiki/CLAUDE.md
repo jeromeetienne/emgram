@@ -58,8 +58,11 @@ a bare slug and the type drops it in the right folder — e.g.
 
 ## Adding a source (ingest)
 
-1. Save the source as markdown under `sources/` named `YYYY-MM-DD_slug.md`, with
-   `type: Source`, `resource: <url>`, and a `timestamp`. Never edit it again.
+1. Get the text: fetch it if the user gave you a link, read the file if they
+   pointed at one, take it as-is if they pasted it. Then save it as markdown
+   under `sources/` named `YYYY-MM-DD_slug.md`, with `type: Source`,
+   `resource: <url>`, and a `timestamp`. The user never creates this file; you
+   do. Never edit it again.
 2. Read it fully and talk through the takeaways with the user.
 3. Find what it touches: `npx engram_prout whois <name>` for each person or org,
    `npx engram_prout search <terms>` and `npx engram_prout links <id> --in` for related pages.
