@@ -25,7 +25,7 @@ const ISO = '2026-07-05T00:00:00Z';
 
 async function tempWiki(): Promise<string> {
 	const dir = await mkdtemp(join(tmpdir(), 'engram_prout-'));
-	await InitCommand.run(dir, { force: true, git: false });
+	await InitCommand.run(dir, { force: true });
 	return dir;
 }
 

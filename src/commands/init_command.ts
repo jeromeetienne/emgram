@@ -1,5 +1,4 @@
 import FsPromises from 'node:fs/promises';
-import ChildProcess from 'node:child_process';
 import Path from 'node:path';
 import { WikiTemplate } from '../templates/wiki_template.js';
 import { Bundle } from '../core/bundle.js';
@@ -16,14 +15,7 @@ import { Reporter } from '../core/reporter.js';
 /** Options for the `engram_prout init` command. */
 export type InitCommandOptions = {
 	force: boolean;
-	git: boolean;
 };
-
-const PRE_COMMIT_HOOK = `#!/bin/sh
-# engram_prout: keep the wiki consistent before committing
-command -v engram_prout >/dev/null 2>&1 || { echo "engram_prout not on PATH; skipping checks"; exit 0; }
-engram_prout validate . && engram_prout lint .
-`;
 
 /** InitCommand creates a new wiki folder from the template. */
 export class InitCommand {
@@ -46,10 +38,6 @@ export class InitCommand {
 			await FsPromises.writeFile(absPath, file.content, 'utf8');
 		}
 		await InitCommand._writeIndexes(root);
-
-		if (options.git === true) {
-			await InitCommand._installGit(root);
-		}
 
 		Reporter.success(`created wiki at ${root}`);
 		Reporter.info('next: add a source under sources/, then let the agent take over.');
@@ -76,18 +64,6 @@ export class InitCommand {
 			return true;
 		} catch {
 			return false;
-		}
-	}
-
-	private static async _installGit(root: string): Promise<void> {
-		try {
-			ChildProcess.execFileSync('git', ['init', '-q'], { cwd: root, stdio: 'ignore' });
-			const hookPath = Path.join(root, '.git', 'hooks', 'pre-commit');
-			await FsPromises.writeFile(hookPath, PRE_COMMIT_HOOK, 'utf8');
-			await FsPromises.chmod(hookPath, 0o755);
-			Reporter.info('initialized a git repository with an engram_prout pre-commit hook.');
-		} catch {
-			Reporter.warn('could not set up git (is git installed?)');
 		}
 	}
 }

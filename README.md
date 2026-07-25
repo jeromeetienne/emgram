@@ -2,7 +2,7 @@
 
 engram_prout is a personal wiki that a language model writes and keeps up to date for you. You add sources; the model reads them and maintains a set of linked markdown pages. The files use the [Open Knowledge Format][okf] (OKF), so a wiki is just plain markdown in a folder — nothing proprietary, readable in any text editor and browsable in [Obsidian].
 
-This package installs the `engram_prout` command line tool. It does the mechanical work: creating a wiki, checking it, building the index, searching, linking, and tidying. **It never calls a language model itself.** The thinking — reading sources, writing pages, answering questions — is done by a [Claude Code] agent that follows the `CLAUDE.md` file inside each wiki. The tool is the hands; the agent is the head.
+This package provides the `engram_prout` command line tool, run with `npx`. It does the mechanical work: creating a wiki, checking it, building the index, searching, linking, and tidying. **It never calls a language model itself.** The thinking — reading sources, writing pages, answering questions — is done by a [Claude Code] agent that follows the `CLAUDE.md` file inside each wiki. The tool is the hands; the agent is the head.
 
 ## How it fits together
 
@@ -22,34 +22,39 @@ you ── add a source ──▶  Claude Code agent  ──uses──▶  engra
 - **wiki/** — the markdown the model writes: one summary per source, plus pages for people, ideas, comparisons, and answers, all linked together. The tool keeps `wiki/index.md` and `wiki/log.md` current.
 - **CLAUDE.md** — the instructions that turn the agent into a careful wiki keeper: the rules, the per-type frontmatter, and step-by-step routines for adding a source, answering a question, and health-checking the wiki.
 
-## Install
+## Requirements
 
-```sh
-npm install -g engram_prout
-```
+Node.js 18 or later. There is nothing to install: every command below is run with `npx`, which fetches the tool on demand.
 
-Requires Node.js 18+. Or run it without installing:
+## Quick start
 
 ```sh
 npx engram_prout init my-wiki
 ```
 
-## Quick start
+That creates a new, empty wiki — just a folder. Then move into it:
 
 ```sh
-engram_prout init my-wiki          # create a new, empty wiki (just a folder)
 cd my-wiki
 ```
 
 Then, from Claude Code inside the folder, add a source and ask the agent to ingest it. The agent will use the commands below and leave the wiki valid, indexed, and linked. To see where things stand at any time:
 
 ```sh
-engram_prout status                # a dashboard: pages, sources, links, last log
-engram_prout validate              # is the folder a well-formed wiki?
-engram_prout lint                  # broken links, orphans, stale pages, ...
+npx engram_prout status
 ```
 
-`engram_prout init --git` also starts a git repository with a pre-commit hook that runs `validate` and `lint` before every commit.
+```sh
+npx engram_prout validate
+```
+
+```sh
+npx engram_prout lint
+```
+
+Those three report, in order: a dashboard of pages, sources, links and the last log entry; whether the folder is a well-formed wiki; and any broken links, orphans or stale pages.
+
+A wiki is an ordinary folder, so you can put it under version control yourself with `git init` if you want to. The tool never touches git: it writes a `.gitignore` for its own cache and nothing else.
 
 ## Commands
 
@@ -57,33 +62,33 @@ engram_prout lint                  # broken links, orphans, stale pages, ...
 
 | command | what it does |
 | --- | --- |
-| `engram_prout init [dir]` | create a new wiki (a folder) |
-| `engram_prout validate [path]` | check the folder is a well-formed OKF wiki |
-| `engram_prout lint [path]` | report broken links, orphans, stale pages, duplicates |
-| `engram_prout status [path]` | a dashboard of the wiki |
+| `npx engram_prout init [dir]` | create a new wiki (a folder) |
+| `npx engram_prout validate [path]` | check the folder is a well-formed OKF wiki |
+| `npx engram_prout lint [path]` | report broken links, orphans, stale pages, duplicates |
+| `npx engram_prout status [path]` | a dashboard of the wiki |
 
 **Write and maintain**
 
 | command | what it does |
 | --- | --- |
-| `engram_prout new <type> <id>` | create a page from its type template |
-| `engram_prout fmt [path]` | tidy frontmatter and rewrite links to relative form |
-| `engram_prout move <old> <new>` | rename a page and fix every link and reference to it |
-| `engram_prout index [path]` | rebuild the `index.md` catalog files |
-| `engram_prout log <verb> <message>` | append a dated entry to `log.md` |
+| `npx engram_prout new <type> <id>` | create a page from its type template |
+| `npx engram_prout fmt [path]` | tidy frontmatter and rewrite links to relative form |
+| `npx engram_prout move <old> <new>` | rename a page and fix every link and reference to it |
+| `npx engram_prout index [path]` | rebuild the `index.md` catalog files |
+| `npx engram_prout log <verb> <message>` | append a dated entry to `log.md` |
 
 **Find and navigate**
 
 | command | what it does |
 | --- | --- |
-| `engram_prout search <query> [path]` | search the pages (BM25 over title, description, tags, body) |
-| `engram_prout ls [path]` | list pages, filter by `--type` or `--tag` |
-| `engram_prout links <id> [path]` | a page's inbound, outbound, and broken links |
-| `engram_prout show <id> [path]` | a page's frontmatter and links |
-| `engram_prout whois <name> [path]` | resolve a name or alias to matching pages |
-| `engram_prout reindex [path]` | rebuild the search cache under `.engram_prout/` |
+| `npx engram_prout search <query> [path]` | search the pages (BM25 over title, description, tags, body) |
+| `npx engram_prout ls [path]` | list pages, filter by `--type` or `--tag` |
+| `npx engram_prout links <id> [path]` | a page's inbound, outbound, and broken links |
+| `npx engram_prout show <id> [path]` | a page's frontmatter and links |
+| `npx engram_prout whois <name> [path]` | resolve a name or alias to matching pages |
+| `npx engram_prout reindex [path]` | rebuild the search cache under `.engram_prout/` |
 
-Most read commands take `--json` for scripting. Run `engram_prout <command> --help` for the full options.
+Most read commands take `--json` for scripting. Run `npx engram_prout <command> --help` for the full options.
 
 ## About the format
 

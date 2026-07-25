@@ -30,9 +30,8 @@ program
 	.argument('[dir]', 'folder to create the wiki in', '.')
 	.description('Create a new, empty wiki (just a folder).')
 	.option('--force', 'overwrite an existing wiki', false)
-	.option('--git', 'also run git init and write a .gitignore', false)
-	.action(async (dir: string, options: { force: boolean; git: boolean }) => {
-		process.exitCode = await InitCommand.run(dir, { force: options.force, git: options.git });
+	.action(async (dir: string, options: { force: boolean }) => {
+		process.exitCode = await InitCommand.run(dir, { force: options.force });
 	});
 
 program
