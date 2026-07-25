@@ -13,6 +13,7 @@
 	},
 	"files": [
 		"dist",
+		"src",
 		"dotclaude_folder",
 		"README.md",
 		"LICENSE"
@@ -38,7 +39,7 @@
 	},
 	"scripts": {
 		"build": "tsc -p tsconfig.build.json",
-		"typecheck": "tsc -p tsconfig.json",
+		"typecheck": "tsc -p tsconfig.json --noEmit",
 		"clean": "rm -rf dist",
 		"dev": "tsx src/cli.ts",
 		"test": "node --import tsx --test test/*.test.ts",
