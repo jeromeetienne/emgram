@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { Command } from 'commander';
 import { PkgVersion } from './core/pkg_version.js';
+import { Reporter } from './core/reporter.js';
 import { Init } from './commands/init.js';
 import { Validate } from './commands/validate.js';
 import { Fmt } from './commands/fmt.js';
@@ -192,4 +193,9 @@ program
 		process.exitCode = await Status.run(path, { json: options.json });
 	});
 
-await program.parseAsync(process.argv);
+try {
+	await program.parseAsync(process.argv);
+} catch (cause) {
+	Reporter.error(cause instanceof Error ? cause.message : String(cause));
+	process.exitCode = 1;
+}

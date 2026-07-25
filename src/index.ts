@@ -3,6 +3,7 @@ export { Reporter } from './core/reporter.js';
 export { ConceptId } from './core/concept_id.js';
 export { Slug } from './core/slug.js';
 export { WikiLink, type ExtractedLink } from './core/wiki_link.js';
+export { WikiPath } from './core/wiki_path.js';
 export { Bundle, type LoadedPage, type PageKind } from './core/bundle.js';
 export { WikiConfig } from './core/wiki_config.js';
 export { IndexBuilder, type GeneratedIndex } from './core/index_builder.js';

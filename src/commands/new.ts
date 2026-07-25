@@ -1,6 +1,7 @@
 import { access, mkdir, writeFile } from 'node:fs/promises';
-import { dirname, join, posix, resolve } from 'node:path';
+import { dirname, posix, resolve } from 'node:path';
 import { WikiConfig } from '../core/wiki_config.js';
+import { WikiPath } from '../core/wiki_path.js';
 import { Slug } from '../core/slug.js';
 import { OkfParser } from '../core/okf_parser.js';
 import { Reporter } from '../core/reporter.js';
@@ -42,7 +43,11 @@ export class NewCmd {
 
 		const slug = Slug.fromTitle(rawSlug);
 		const id = `${dir}/${slug}`;
-		const absPath = join(root, `${id}.md`);
+		const absPath = WikiPath.resolvePageId(root, id);
+		if (absPath === null) {
+			Reporter.error(`page id "${id}" would land outside the wiki`);
+			return 1;
+		}
 		if (await NewCmd.pathExists(absPath) === true) {
 			Reporter.error(`page already exists: ${id}`);
 			return 1;

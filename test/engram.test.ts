@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { access, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { access, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Bundle, ConceptId, Fmt, Health, IndexCmd, Init, LogCmd, LogWriter, MoveCmd, NewCmd, OkfParser, Slug, Validate, WikiIndex, WikiLink } from '../src/index.js';
@@ -134,17 +134,29 @@ test('index is idempotent and lists pages in the wiki catalog', async () => {
 
 test('LogWriter inserts newest-first under a date heading', () => {
 	const start = '# Log\n\n## 2026-07-05\n\n- **Init**: created the wiki.\n';
-	const once = LogWriter.append(start, { verb: 'Ingest', message: 'added source', date: '2026-07-05', refs: ['concepts/llm_wiki'] });
-	assert.match(once, /- \*\*Ingest\*\*: added source — \[concepts\/llm_wiki\]\(concepts\/llm_wiki\.md\)/);
+	const once = LogWriter.append(start, { verb: 'Ingest', message: 'added source', date: '2026-07-05', refs: ['wiki/concepts/llm_wiki'] }, 'wiki/log');
+	assert.match(once, /- \*\*Ingest\*\*: added source — \[wiki\/concepts\/llm_wiki\]\(\.\/concepts\/llm_wiki\.md\)/);
 	assert.ok(once.indexOf('**Ingest**') < once.indexOf('**Init**'));
-	const twice = LogWriter.append(once, { verb: 'Lint', message: 'health check', date: '2026-07-06', refs: [] });
+	const twice = LogWriter.append(once, { verb: 'Lint', message: 'health check', date: '2026-07-06', refs: [] }, 'wiki/log');
 	assert.ok(twice.indexOf('## 2026-07-06') < twice.indexOf('## 2026-07-05'));
+});
+
+test('a log entry links to a file that really exists', async () => {
+	const dir = await tempWiki();
+	await NewCmd.run('Concept', 'widget_pattern', { path: dir, description: 'd' });
+	await LogCmd.run('Ingest', 'added the article', { path: dir, refs: ['wiki/concepts/widget_pattern'] });
+	const log = await readFile(join(dir, 'wiki', 'log.md'), 'utf8');
+	const target = log.match(/\]\(([^)]+)\)/)?.[1] ?? '';
+	const resolved = await exists(join(dir, 'wiki', target));
+	await rm(dir, { recursive: true, force: true });
+	assert.equal(target, './concepts/widget_pattern.md');
+	assert.equal(resolved, true);
 });
 
 test('a log file round-trips through the parser (no frontmatter)', () => {
 	let log = '# Log\n';
-	log = LogWriter.append(log, { verb: 'Init', message: 'created', date: '2026-07-05', refs: [] });
-	log = LogWriter.append(log, { verb: 'Ingest', message: 'src', date: '2026-07-05', refs: [] });
+	log = LogWriter.append(log, { verb: 'Init', message: 'created', date: '2026-07-05', refs: [] }, 'wiki/log');
+	log = LogWriter.append(log, { verb: 'Ingest', message: 'src', date: '2026-07-05', refs: [] }, 'wiki/log');
 	const parsed = OkfParser.parse(log);
 	assert.deepEqual(parsed.data, {});
 	assert.match(log, /^# Log\n/);
@@ -215,6 +227,45 @@ test('move renames a page and fixes body links and frontmatter refs', async () =
 	assert.equal(alphaThere, true);
 	assert.match(b, /\((?:\.\/)?alpha\.md\)/);
 	assert.match(b, /- wiki\/concepts\/alpha/);
+});
+
+test('move keeps the page when only the letter case changes', async () => {
+	const dir = await tempWiki();
+	await NewCmd.run('Concept', 'foo', { path: dir, title: 'Foo', description: 'd' });
+	const code = await MoveCmd.run('wiki/concepts/foo', 'wiki/concepts/Foo', { path: dir, dryRun: false });
+	const entries = (await readdir(join(dir, 'wiki', 'concepts'))).sort();
+	const content = await readFile(join(dir, 'wiki', 'concepts', 'Foo.md'), 'utf8');
+	await rm(dir, { recursive: true, force: true });
+	assert.equal(code, 0);
+	assert.deepEqual(entries, ['Foo.md', 'index.md']);
+	assert.match(content, /title: Foo/);
+});
+
+test('move refuses a target whose file already exists', async () => {
+	const dir = await tempWiki();
+	await NewCmd.run('Concept', 'a', { path: dir, title: 'A', description: 'd' });
+	const target = join(dir, 'wiki', 'concepts', 'B.md');
+	await writeFile(target, `---\ntype: Concept\ntitle: B\ndescription: d\ntimestamp: ${ISO}\nupdated: ${ISO}\n---\n\nkeep me\n`, 'utf8');
+	await MoveCmd.run('wiki/concepts/a', 'wiki/concepts/b', { path: dir, dryRun: false });
+	const kept = await readFile(target, 'utf8');
+	await rm(dir, { recursive: true, force: true });
+	assert.match(kept, /keep me/);
+});
+
+test('new and move refuse an id that leaves the wiki folder', async () => {
+	const dir = await tempWiki();
+	await NewCmd.run('Concept', 'a', { path: dir, title: 'A', description: 'd' });
+	const newCode = await NewCmd.run('Gizmo', '../../../escaped_page', { path: dir });
+	const moveCode = await MoveCmd.run('wiki/concepts/a', '../../../escaped_move', { path: dir, dryRun: false });
+	const escapedPage = await exists(join(dir, '..', '..', '..', 'escaped_page.md'));
+	const escapedMove = await exists(join(dir, '..', '..', '..', 'escaped_move.md'));
+	const stillThere = await exists(join(dir, 'wiki', 'concepts', 'a.md'));
+	await rm(dir, { recursive: true, force: true });
+	assert.equal(newCode, 1);
+	assert.equal(moveCode, 1);
+	assert.equal(escapedPage, false);
+	assert.equal(escapedMove, false);
+	assert.equal(stillThere, true);
 });
 
 test('move --dry-run writes nothing', async () => {

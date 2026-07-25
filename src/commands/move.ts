@@ -1,8 +1,9 @@
-import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { Bundle, type LoadedPage } from '../core/bundle.js';
 import { OkfParser } from '../core/okf_parser.js';
 import { WikiLink } from '../core/wiki_link.js';
+import { WikiPath } from '../core/wiki_path.js';
 import { Reporter } from '../core/reporter.js';
 
 export type MoveOptions = {
@@ -33,16 +34,27 @@ export class MoveCmd {
 			Reporter.error(`target already exists: ${newId}`);
 			return 1;
 		}
-
-		const changes: FileChange[] = [];
+		const movedAbsPath = WikiPath.resolvePageId(root, newId);
+		if (movedAbsPath === null) {
+			Reporter.error(`target "${newId}" would land outside the wiki`);
+			return 1;
+		}
+		// On a filesystem that ignores letter case, a target that is a different id
+		// can still be an existing file — overwriting it would lose that page.
+		const targetIsMovingPage = await MoveCmd.isSameFile(moving.absPath, movedAbsPath);
+		if (targetIsMovingPage === false && await MoveCmd.pathExists(movedAbsPath) === true) {
+			Reporter.error(`target file already exists: ${newId}.md`);
+			return 1;
+		}
 
 		const movingIsSource = MoveCmd.isSource(moving);
 		const movedBody = movingIsSource === true ? moving.body : MoveCmd.rebaseOutbound(oldId, newId, moving.body);
 		const movedContent = movingIsSource === true
 			? await readFile(moving.absPath, 'utf8')
 			: OkfParser.serialize(moving.data, movedBody);
-		changes.push({ relPath: `${newId}.md`, content: movedContent, note: `move from ${oldId}` });
+		const movedChange: FileChange = { relPath: `${newId}.md`, content: movedContent, note: `move from ${oldId}` };
 
+		const changes: FileChange[] = [];
 		for (const page of bundle.concepts()) {
 			if (page.id === oldId) {
 				continue;
@@ -65,10 +77,10 @@ export class MoveCmd {
 
 		if (options.dryRun === true) {
 			Reporter.info(`move ${oldId} -> ${newId}`);
-			for (const change of changes) {
+			for (const change of [movedChange, ...changes]) {
 				Reporter.info(`  ${change.note}: ${change.relPath}`);
 			}
-			Reporter.info(`${changes.length} file(s) would change — remove --dry-run to apply`);
+			Reporter.info(`${changes.length + 1} file(s) would change — remove --dry-run to apply`);
 			return 0;
 		}
 
@@ -77,10 +89,10 @@ export class MoveCmd {
 			await mkdir(dirname(absPath), { recursive: true });
 			await writeFile(absPath, change.content, 'utf8');
 		}
-		await rm(moving.absPath);
+		await MoveCmd.writeMovedPage(moving.absPath, movedAbsPath, movedChange.content, targetIsMovingPage);
 
 		const broken = await MoveCmd.brokenAfter(root);
-		Reporter.success(`moved ${oldId} -> ${newId}; updated ${changes.length - 1} other file(s)`);
+		Reporter.success(`moved ${oldId} -> ${newId}; updated ${changes.length} other file(s)`);
 		Reporter.info('next: run engram index to refresh the catalog');
 		if (broken.length > 0) {
 			for (const detail of broken) {
@@ -89,6 +101,43 @@ export class MoveCmd {
 			return 1;
 		}
 		return 0;
+	}
+
+	/**
+	 * Write the moved page and remove the old one. When the two paths are the same
+	 * file — a rename that only changes letter case on a filesystem that ignores
+	 * case — writing then deleting would destroy the page, so go through a
+	 * temporary file and rename it into place instead.
+	 */
+	private static async writeMovedPage(fromAbsPath: string, toAbsPath: string, content: string, isSameFile: boolean): Promise<void> {
+		await mkdir(dirname(toAbsPath), { recursive: true });
+		if (isSameFile === false) {
+			await writeFile(toAbsPath, content, 'utf8');
+			await rm(fromAbsPath);
+			return;
+		}
+		const tempPath = `${toAbsPath}.engram-move`;
+		await writeFile(tempPath, content, 'utf8');
+		await rm(fromAbsPath);
+		await rename(tempPath, toAbsPath);
+	}
+
+	private static async isSameFile(leftPath: string, rightPath: string): Promise<boolean> {
+		try {
+			const [left, right] = await Promise.all([stat(leftPath), stat(rightPath)]);
+			return left.dev === right.dev && left.ino === right.ino;
+		} catch {
+			return false;
+		}
+	}
+
+	private static async pathExists(target: string): Promise<boolean> {
+		try {
+			await stat(target);
+			return true;
+		} catch {
+			return false;
+		}
 	}
 
 	private static isSource(page: LoadedPage): boolean {

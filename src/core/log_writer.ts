@@ -1,3 +1,5 @@
+import { WikiLink } from './wiki_link.js';
+
 export type LogEntry = {
 	verb: string;
 	message: string;
@@ -14,18 +16,22 @@ const TITLE = '# Log';
 const DATE_HEADING_RE = /^##\s+(.+?)\s*$/;
 
 export class LogWriter {
-	static bullet(entry: LogEntry): string {
+	/**
+	 * Render one entry. `logId` is the id of the log page itself (for example
+	 * `wiki/log`), so that referenced page ids become links relative to it.
+	 */
+	static bullet(entry: LogEntry, logId: string): string {
 		const base = `- **${entry.verb}**: ${entry.message}`;
 		if (entry.refs.length === 0) {
 			return base;
 		}
-		const links = entry.refs.map((ref) => `[${ref}](${ref}.md)`).join(', ');
+		const links = entry.refs.map((ref) => `[${ref}](${WikiLink.toRelative(logId, ref)})`).join(', ');
 		return `${base} — ${links}`;
 	}
 
-	static append(current: string, entry: LogEntry): string {
+	static append(current: string, entry: LogEntry, logId: string): string {
 		const sections = LogWriter.parse(current);
-		const bullet = LogWriter.bullet(entry);
+		const bullet = LogWriter.bullet(entry, logId);
 		const existing = sections.find((section) => section.date === entry.date);
 		if (existing !== undefined) {
 			existing.bullets.unshift(bullet);
