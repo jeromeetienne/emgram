@@ -1,0 +1,165 @@
+{
+	"engram_version": "0.1.2",
+	"types": [
+		{
+			"name": "Source",
+			"dir": "sources",
+			"conventionalSections": [],
+			"resourceRequired": true
+		},
+		{
+			"name": "Source Summary",
+			"dir": "wiki/summaries",
+			"conventionalSections": [
+				"# Summary",
+				"# Key Points",
+				"# Citations"
+			],
+			"resourceRequired": false
+		},
+		{
+			"name": "Person",
+			"dir": "wiki/entities",
+			"conventionalSections": [
+				"# See also"
+			],
+			"resourceRequired": false
+		},
+		{
+			"name": "Organization",
+			"dir": "wiki/entities",
+			"conventionalSections": [
+				"# See also"
+			],
+			"resourceRequired": false
+		},
+		{
+			"name": "Product",
+			"dir": "wiki/entities",
+			"conventionalSections": [
+				"# See also"
+			],
+			"resourceRequired": false
+		},
+		{
+			"name": "Tool",
+			"dir": "wiki/entities",
+			"conventionalSections": [
+				"# See also"
+			],
+			"resourceRequired": false
+		},
+		{
+			"name": "Concept",
+			"dir": "wiki/concepts",
+			"conventionalSections": [
+				"# See also"
+			],
+			"resourceRequired": false
+		},
+		{
+			"name": "Method",
+			"dir": "wiki/concepts",
+			"conventionalSections": [
+				"# See also"
+			],
+			"resourceRequired": false
+		},
+		{
+			"name": "Pattern",
+			"dir": "wiki/concepts",
+			"conventionalSections": [
+				"# See also"
+			],
+			"resourceRequired": false
+		},
+		{
+			"name": "Metric",
+			"dir": "wiki/concepts",
+			"conventionalSections": [
+				"# See also"
+			],
+			"resourceRequired": false
+		},
+		{
+			"name": "Reference",
+			"dir": "wiki/concepts",
+			"conventionalSections": [
+				"# Citations"
+			],
+			"resourceRequired": true
+		},
+		{
+			"name": "Comparison",
+			"dir": "wiki/syntheses",
+			"conventionalSections": [
+				"# Comparison",
+				"# Citations"
+			],
+			"resourceRequired": false
+		},
+		{
+			"name": "Overview",
+			"dir": "wiki/syntheses",
+			"conventionalSections": [
+				"# Landscape",
+				"# Open Questions"
+			],
+			"resourceRequired": false
+		},
+		{
+			"name": "Synthesis",
+			"dir": "wiki/syntheses",
+			"conventionalSections": [
+				"# Thesis",
+				"# Evidence",
+				"# Citations"
+			],
+			"resourceRequired": false
+		},
+		{
+			"name": "Answer",
+			"dir": "wiki/answers",
+			"conventionalSections": [
+				"# Question",
+				"# Answer",
+				"# Citations"
+			],
+			"resourceRequired": false
+		},
+		{
+			"name": "Question",
+			"dir": "wiki/questions",
+			"conventionalSections": [
+				"# Question",
+				"# Why it matters",
+				"# Leads"
+			],
+			"resourceRequired": false
+		}
+	],
+	"layers": {
+		"raw": [
+			"sources"
+		],
+		"pages": [
+			"wiki/summaries",
+			"wiki/entities",
+			"wiki/concepts",
+			"wiki/syntheses",
+			"wiki/answers",
+			"wiki/questions"
+		],
+		"schema": []
+	},
+	"searchWeights": {
+		"title": 3,
+		"description": 2,
+		"tags": 2,
+		"body": 1
+	},
+	"linkPolicy": {
+		"form": "relative",
+		"allowWikilinks": false
+	}
+}
