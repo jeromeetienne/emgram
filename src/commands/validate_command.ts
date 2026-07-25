@@ -1,10 +1,17 @@
-import { resolve } from 'node:path';
+import Path from 'node:path';
 import { Bundle } from '../core/bundle.js';
 import { WikiConfig } from '../core/wiki_config.js';
 import { WikiLink } from '../core/wiki_link.js';
 import { Reporter } from '../core/reporter.js';
 
-export type ValidateOptions = {
+///////////////////////////////////////////////////////////////////////////////
+///////////////////////////////////////////////////////////////////////////////
+//	ValidateCommand — checks that a folder is a well-formed OKF wiki
+///////////////////////////////////////////////////////////////////////////////
+///////////////////////////////////////////////////////////////////////////////
+
+/** Options for the `engram_prout validate` command. */
+export type ValidateCommandOptions = {
 	json: boolean;
 	strict: boolean;
 };
@@ -17,9 +24,11 @@ type ValidateIssue = {
 
 const AUTHORED_RECOMMENDED = ['title', 'description', 'timestamp', 'updated'];
 
-export class Validate {
-	static async run(target: string, options: ValidateOptions): Promise<number> {
-		const root = resolve(target);
+/** ValidateCommand checks that a folder is a well-formed OKF wiki. */
+export class ValidateCommand {
+	/** Runs the command. Returns the process exit code. */
+	static async run(target: string, options: ValidateCommandOptions): Promise<number> {
+		const root = Path.resolve(target);
 		const bundle = new Bundle(root);
 		await bundle.load();
 		const issues: ValidateIssue[] = [];
@@ -48,15 +57,15 @@ export class Validate {
 			}
 
 			if (type === 'Source') {
-				if (Validate.isMissing(page.data, 'resource') === true) {
+				if (ValidateCommand._isMissing(page.data, 'resource') === true) {
 					issues.push({ level: 'warning', file: page.relPath, message: 'Source page should have a resource' });
 				}
-				if (Validate.isMissing(page.data, 'timestamp') === true) {
+				if (ValidateCommand._isMissing(page.data, 'timestamp') === true) {
 					issues.push({ level: 'warning', file: page.relPath, message: 'Source page should have a timestamp' });
 				}
 			} else {
 				for (const key of AUTHORED_RECOMMENDED) {
-					if (Validate.isMissing(page.data, key) === true) {
+					if (ValidateCommand._isMissing(page.data, key) === true) {
 						issues.push({ level: 'warning', file: page.relPath, message: `missing recommended field: ${key}` });
 					}
 				}
@@ -100,7 +109,7 @@ export class Validate {
 		return failed === true ? 1 : 0;
 	}
 
-	private static isMissing(data: Record<string, unknown>, key: string): boolean {
+	private static _isMissing(data: Record<string, unknown>, key: string): boolean {
 		const value = data[key];
 		if (value === undefined || value === null) {
 			return true;

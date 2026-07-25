@@ -1,17 +1,26 @@
-import { resolve } from 'node:path';
+import Path from 'node:path';
 import { WikiIndex } from '../core/wiki_index.js';
 import { Reporter } from '../core/reporter.js';
 
-export type LinksOptions = {
+///////////////////////////////////////////////////////////////////////////////
+///////////////////////////////////////////////////////////////////////////////
+//	LinksCommand — reports a page outbound, inbound and broken links
+///////////////////////////////////////////////////////////////////////////////
+///////////////////////////////////////////////////////////////////////////////
+
+/** Options for the `engram_prout links` command. */
+export type LinksCommandOptions = {
 	in: boolean;
 	out: boolean;
 	broken: boolean;
 	json: boolean;
 };
 
-export class Links {
-	static async run(id: string, target: string, options: LinksOptions): Promise<number> {
-		const index = await WikiIndex.open(resolve(target), { rebuild: false });
+/** LinksCommand reports a page outbound, inbound and broken links. */
+export class LinksCommand {
+	/** Runs the command. Returns the process exit code. */
+	static async run(id: string, target: string, options: LinksCommandOptions): Promise<number> {
+		const index = await WikiIndex.open(Path.resolve(target), { rebuild: false });
 		if (index.get(id) === undefined) {
 			Reporter.error(`no such page: ${id}`);
 			return 1;

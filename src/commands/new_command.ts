@@ -1,12 +1,19 @@
-import { access, mkdir, writeFile } from 'node:fs/promises';
-import { dirname, posix, resolve } from 'node:path';
+import FsPromises from 'node:fs/promises';
+import Path from 'node:path';
 import { WikiConfig } from '../core/wiki_config.js';
 import { WikiPath } from '../core/wiki_path.js';
 import { Slug } from '../core/slug.js';
 import { OkfParser } from '../core/okf_parser.js';
 import { Reporter } from '../core/reporter.js';
 
-export type NewOptions = {
+///////////////////////////////////////////////////////////////////////////////
+///////////////////////////////////////////////////////////////////////////////
+//	NewCommand — creates a page from its type template
+///////////////////////////////////////////////////////////////////////////////
+///////////////////////////////////////////////////////////////////////////////
+
+/** Options for the `engram_prout new` command. */
+export type NewCommandOptions = {
 	path: string;
 	title?: string;
 	description?: string;
@@ -16,9 +23,11 @@ export type NewOptions = {
 	status?: string;
 };
 
-export class NewCmd {
-	static async run(type: string, conceptId: string, options: NewOptions): Promise<number> {
-		const root = resolve(options.path);
+/** NewCommand creates a page from its type template. */
+export class NewCommand {
+	/** Runs the command. Returns the process exit code. */
+	static async run(type: string, conceptId: string, options: NewCommandOptions): Promise<number> {
+		const root = Path.resolve(options.path);
 		const config = await WikiConfig.load(root).catch(() => null);
 		const typeDef = config?.data.types.find((candidate) => candidate.name.toLowerCase() === type.toLowerCase());
 		const canonicalType = typeDef !== undefined ? typeDef.name : type;
@@ -26,8 +35,8 @@ export class NewCmd {
 		let dir: string;
 		let rawSlug: string;
 		if (conceptId.includes('/') === true) {
-			dir = posix.dirname(conceptId);
-			rawSlug = posix.basename(conceptId);
+			dir = Path.posix.dirname(conceptId);
+			rawSlug = Path.posix.basename(conceptId);
 		} else if (typeDef !== undefined) {
 			dir = typeDef.dir;
 			rawSlug = conceptId;
@@ -48,20 +57,20 @@ export class NewCmd {
 			Reporter.error(`page id "${id}" would land outside the wiki`);
 			return 1;
 		}
-		if (await NewCmd.pathExists(absPath) === true) {
+		if (await NewCommand._pathExists(absPath) === true) {
 			Reporter.error(`page already exists: ${id}`);
 			return 1;
 		}
 
-		const content = NewCmd.render(canonicalType, slug, typeDef?.conventionalSections ?? [], options);
-		await mkdir(dirname(absPath), { recursive: true });
-		await writeFile(absPath, content, 'utf8');
+		const content = NewCommand._render(canonicalType, slug, typeDef?.conventionalSections ?? [], options);
+		await FsPromises.mkdir(Path.dirname(absPath), { recursive: true });
+		await FsPromises.writeFile(absPath, content, 'utf8');
 		Reporter.success(`created ${id}`);
 		Reporter.info('next: fill it in, then run engram_prout index && engram_prout validate');
 		return 0;
 	}
 
-	private static render(type: string, slug: string, sections: string[], options: NewOptions): string {
+	private static _render(type: string, slug: string, sections: string[], options: NewCommandOptions): string {
 		const now = new Date().toISOString();
 		const data: Record<string, unknown> = { type };
 		if (type === 'Source') {
@@ -73,7 +82,7 @@ export class NewCmd {
 			}
 			data['timestamp'] = now;
 		} else {
-			data['title'] = options.title ?? NewCmd.titleize(slug);
+			data['title'] = options.title ?? NewCommand._titleize(slug);
 			if (options.description !== undefined) {
 				data['description'] = options.description;
 			}
@@ -94,7 +103,7 @@ export class NewCmd {
 		return OkfParser.serialize(data, body);
 	}
 
-	private static titleize(slug: string): string {
+	private static _titleize(slug: string): string {
 		return slug
 			.split('_')
 			.filter((word) => word.length > 0)
@@ -102,9 +111,9 @@ export class NewCmd {
 			.join(' ');
 	}
 
-	private static async pathExists(target: string): Promise<boolean> {
+	private static async _pathExists(target: string): Promise<boolean> {
 		try {
-			await access(target);
+			await FsPromises.access(target);
 			return true;
 		} catch {
 			return false;

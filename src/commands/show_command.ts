@@ -1,14 +1,23 @@
-import { resolve } from 'node:path';
+import Path from 'node:path';
 import { WikiIndex } from '../core/wiki_index.js';
 import { Reporter } from '../core/reporter.js';
 
-export type ShowOptions = {
+///////////////////////////////////////////////////////////////////////////////
+///////////////////////////////////////////////////////////////////////////////
+//	ShowCommand — prints a page frontmatter and links
+///////////////////////////////////////////////////////////////////////////////
+///////////////////////////////////////////////////////////////////////////////
+
+/** Options for the `engram_prout show` command. */
+export type ShowCommandOptions = {
 	json: boolean;
 };
 
-export class Show {
-	static async run(id: string, target: string, options: ShowOptions): Promise<number> {
-		const index = await WikiIndex.open(resolve(target), { rebuild: false });
+/** ShowCommand prints a page frontmatter and links. */
+export class ShowCommand {
+	/** Runs the command. Returns the process exit code. */
+	static async run(id: string, target: string, options: ShowCommandOptions): Promise<number> {
+		const index = await WikiIndex.open(Path.resolve(target), { rebuild: false });
 		const page = index.get(id);
 		if (page === undefined) {
 			Reporter.error(`no such page: ${id}`);

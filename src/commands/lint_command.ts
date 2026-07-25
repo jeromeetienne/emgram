@@ -1,17 +1,26 @@
-import { resolve } from 'node:path';
+import Path from 'node:path';
 import { Bundle } from '../core/bundle.js';
 import { WikiConfig } from '../core/wiki_config.js';
 import { Health } from '../core/health.js';
 import { Reporter } from '../core/reporter.js';
 
-export type LintOptions = {
+///////////////////////////////////////////////////////////////////////////////
+///////////////////////////////////////////////////////////////////////////////
+//	LintCommand — reports the mechanical health signals of a wiki
+///////////////////////////////////////////////////////////////////////////////
+///////////////////////////////////////////////////////////////////////////////
+
+/** Options for the `engram_prout lint` command. */
+export type LintCommandOptions = {
 	json: boolean;
 	strict: boolean;
 };
 
-export class Lint {
-	static async run(target: string, options: LintOptions): Promise<number> {
-		const root = resolve(target);
+/** LintCommand reports the mechanical health signals of a wiki. */
+export class LintCommand {
+	/** Runs the command. Returns the process exit code. */
+	static async run(target: string, options: LintCommandOptions): Promise<number> {
+		const root = Path.resolve(target);
 		const bundle = new Bundle(root);
 		await bundle.load();
 		const config = await WikiConfig.load(root).catch(() => null);

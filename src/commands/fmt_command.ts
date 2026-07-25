@@ -1,12 +1,19 @@
-import { readFile, writeFile } from 'node:fs/promises';
-import { resolve } from 'node:path';
+import FsPromises from 'node:fs/promises';
+import Path from 'node:path';
 import { Bundle, type LoadedPage } from '../core/bundle.js';
 import { OkfParser } from '../core/okf_parser.js';
 import { WikiLink } from '../core/wiki_link.js';
 import { ConceptId } from '../core/concept_id.js';
 import { Reporter } from '../core/reporter.js';
 
-export type FmtOptions = {
+///////////////////////////////////////////////////////////////////////////////
+///////////////////////////////////////////////////////////////////////////////
+//	FmtCommand — canonicalizes page frontmatter and rewrites links to relative form
+///////////////////////////////////////////////////////////////////////////////
+///////////////////////////////////////////////////////////////////////////////
+
+/** Options for the `engram_prout fmt` command. */
+export type FmtCommandOptions = {
 	check: boolean;
 };
 
@@ -26,25 +33,27 @@ const KEY_ORDER = [
 
 const LINK_RE = /(!?)\[([^\]]*)\]\(([^)]+)\)/g;
 
-export class Fmt {
-	static async run(target: string, options: FmtOptions): Promise<number> {
-		const root = resolve(target);
+/** FmtCommand canonicalizes page frontmatter and rewrites links to relative form. */
+export class FmtCommand {
+	/** Runs the command. Returns the process exit code. */
+	static async run(target: string, options: FmtCommandOptions): Promise<number> {
+		const root = Path.resolve(target);
 		const bundle = new Bundle(root);
 		await bundle.load();
 		const changed: string[] = [];
 
 		for (const page of bundle.concepts()) {
-			if (page.error !== null || Fmt.isRawSource(page) === true) {
+			if (page.error !== null || FmtCommand._isRawSource(page) === true) {
 				continue;
 			}
-			const current = await readFile(page.absPath, 'utf8');
-			const formatted = Fmt.format(page);
+			const current = await FsPromises.readFile(page.absPath, 'utf8');
+			const formatted = FmtCommand._format(page);
 			if (formatted === current) {
 				continue;
 			}
 			changed.push(page.relPath);
 			if (options.check === false) {
-				await writeFile(page.absPath, formatted, 'utf8');
+				await FsPromises.writeFile(page.absPath, formatted, 'utf8');
 			}
 		}
 
@@ -68,17 +77,17 @@ export class Fmt {
 		return 0;
 	}
 
-	private static isRawSource(page: LoadedPage): boolean {
+	private static _isRawSource(page: LoadedPage): boolean {
 		return page.data['type'] === 'Source' || page.relPath.startsWith('sources/');
 	}
 
-	private static format(page: LoadedPage): string {
-		const data = Fmt.reorder(page.data);
-		const body = Fmt.relativizeLinks(page.id, page.body);
+	private static _format(page: LoadedPage): string {
+		const data = FmtCommand._reorder(page.data);
+		const body = FmtCommand._relativizeLinks(page.id, page.body);
 		return OkfParser.serialize(data, body);
 	}
 
-	private static reorder(data: Record<string, unknown>): Record<string, unknown> {
+	private static _reorder(data: Record<string, unknown>): Record<string, unknown> {
 		const out: Record<string, unknown> = {};
 		for (const key of KEY_ORDER) {
 			if (key in data) {
@@ -93,7 +102,7 @@ export class Fmt {
 		return out;
 	}
 
-	private static relativizeLinks(fromId: string, body: string): string {
+	private static _relativizeLinks(fromId: string, body: string): string {
 		return body.replace(LINK_RE, (full, bang: string, text: string, rawTarget: string) => {
 			if (bang === '!') {
 				return full;

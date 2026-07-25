@@ -1,12 +1,19 @@
-import { mkdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
-import { dirname, join, resolve } from 'node:path';
+import FsPromises from 'node:fs/promises';
+import Path from 'node:path';
 import { Bundle, type LoadedPage } from '../core/bundle.js';
 import { OkfParser } from '../core/okf_parser.js';
 import { WikiLink } from '../core/wiki_link.js';
 import { WikiPath } from '../core/wiki_path.js';
 import { Reporter } from '../core/reporter.js';
 
-export type MoveOptions = {
+///////////////////////////////////////////////////////////////////////////////
+///////////////////////////////////////////////////////////////////////////////
+//	MoveCommand — renames a page and fixes every link and reference to it
+///////////////////////////////////////////////////////////////////////////////
+///////////////////////////////////////////////////////////////////////////////
+
+/** Options for the `engram_prout move` command. */
+export type MoveCommandOptions = {
 	path: string;
 	dryRun: boolean;
 };
@@ -19,9 +26,11 @@ type FileChange = {
 
 const LINK_RE = /(!?)\[([^\]]*)\]\(([^)]+)\)/g;
 
-export class MoveCmd {
-	static async run(oldId: string, newId: string, options: MoveOptions): Promise<number> {
-		const root = resolve(options.path);
+/** MoveCommand renames a page and fixes every link and reference to it. */
+export class MoveCommand {
+	/** Runs the command. Returns the process exit code. */
+	static async run(oldId: string, newId: string, options: MoveCommandOptions): Promise<number> {
+		const root = Path.resolve(options.path);
 		const bundle = new Bundle(root);
 		await bundle.load();
 
@@ -41,16 +50,16 @@ export class MoveCmd {
 		}
 		// On a filesystem that ignores letter case, a target that is a different id
 		// can still be an existing file — overwriting it would lose that page.
-		const targetIsMovingPage = await MoveCmd.isSameFile(moving.absPath, movedAbsPath);
-		if (targetIsMovingPage === false && await MoveCmd.pathExists(movedAbsPath) === true) {
+		const targetIsMovingPage = await MoveCommand._isSameFile(moving.absPath, movedAbsPath);
+		if (targetIsMovingPage === false && await MoveCommand._pathExists(movedAbsPath) === true) {
 			Reporter.error(`target file already exists: ${newId}.md`);
 			return 1;
 		}
 
-		const movingIsSource = MoveCmd.isSource(moving);
-		const movedBody = movingIsSource === true ? moving.body : MoveCmd.rebaseOutbound(oldId, newId, moving.body);
+		const movingIsSource = MoveCommand._isSource(moving);
+		const movedBody = movingIsSource === true ? moving.body : MoveCommand._rebaseOutbound(oldId, newId, moving.body);
 		const movedContent = movingIsSource === true
-			? await readFile(moving.absPath, 'utf8')
+			? await FsPromises.readFile(moving.absPath, 'utf8')
 			: OkfParser.serialize(moving.data, movedBody);
 		const movedChange: FileChange = { relPath: `${newId}.md`, content: movedContent, note: `move from ${oldId}` };
 
@@ -59,8 +68,8 @@ export class MoveCmd {
 			if (page.id === oldId) {
 				continue;
 			}
-			const isSource = MoveCmd.isSource(page);
-			const newData = MoveCmd.rewriteRefs(page.data, oldId, newId);
+			const isSource = MoveCommand._isSource(page);
+			const newData = MoveCommand._rewriteRefs(page.data, oldId, newId);
 			const dataChanged = JSON.stringify(newData) !== JSON.stringify(page.data);
 			if (isSource === true) {
 				if (dataChanged === true) {
@@ -68,7 +77,7 @@ export class MoveCmd {
 				}
 				continue;
 			}
-			const newBody = MoveCmd.retargetInbound(page.id, page.body, oldId, newId);
+			const newBody = MoveCommand._retargetInbound(page.id, page.body, oldId, newId);
 			if (newBody === page.body && dataChanged === false) {
 				continue;
 			}
@@ -85,13 +94,13 @@ export class MoveCmd {
 		}
 
 		for (const change of changes) {
-			const absPath = join(root, change.relPath);
-			await mkdir(dirname(absPath), { recursive: true });
-			await writeFile(absPath, change.content, 'utf8');
+			const absPath = Path.join(root, change.relPath);
+			await FsPromises.mkdir(Path.dirname(absPath), { recursive: true });
+			await FsPromises.writeFile(absPath, change.content, 'utf8');
 		}
-		await MoveCmd.writeMovedPage(moving.absPath, movedAbsPath, movedChange.content, targetIsMovingPage);
+		await MoveCommand._writeMovedPage(moving.absPath, movedAbsPath, movedChange.content, targetIsMovingPage);
 
-		const broken = await MoveCmd.brokenAfter(root);
+		const broken = await MoveCommand._brokenAfter(root);
 		Reporter.success(`moved ${oldId} -> ${newId}; updated ${changes.length} other file(s)`);
 		Reporter.info('next: run engram_prout index to refresh the catalog');
 		if (broken.length > 0) {
@@ -109,44 +118,44 @@ export class MoveCmd {
 	 * case — writing then deleting would destroy the page, so go through a
 	 * temporary file and rename it into place instead.
 	 */
-	private static async writeMovedPage(fromAbsPath: string, toAbsPath: string, content: string, isSameFile: boolean): Promise<void> {
-		await mkdir(dirname(toAbsPath), { recursive: true });
+	private static async _writeMovedPage(fromAbsPath: string, toAbsPath: string, content: string, isSameFile: boolean): Promise<void> {
+		await FsPromises.mkdir(Path.dirname(toAbsPath), { recursive: true });
 		if (isSameFile === false) {
-			await writeFile(toAbsPath, content, 'utf8');
-			await rm(fromAbsPath);
+			await FsPromises.writeFile(toAbsPath, content, 'utf8');
+			await FsPromises.rm(fromAbsPath);
 			return;
 		}
 		const tempPath = `${toAbsPath}.engram_prout-move`;
-		await writeFile(tempPath, content, 'utf8');
-		await rm(fromAbsPath);
-		await rename(tempPath, toAbsPath);
+		await FsPromises.writeFile(tempPath, content, 'utf8');
+		await FsPromises.rm(fromAbsPath);
+		await FsPromises.rename(tempPath, toAbsPath);
 	}
 
-	private static async isSameFile(leftPath: string, rightPath: string): Promise<boolean> {
+	private static async _isSameFile(leftPath: string, rightPath: string): Promise<boolean> {
 		try {
-			const [left, right] = await Promise.all([stat(leftPath), stat(rightPath)]);
+			const [left, right] = await Promise.all([FsPromises.stat(leftPath), FsPromises.stat(rightPath)]);
 			return left.dev === right.dev && left.ino === right.ino;
 		} catch {
 			return false;
 		}
 	}
 
-	private static async pathExists(target: string): Promise<boolean> {
+	private static async _pathExists(target: string): Promise<boolean> {
 		try {
-			await stat(target);
+			await FsPromises.stat(target);
 			return true;
 		} catch {
 			return false;
 		}
 	}
 
-	private static isSource(page: LoadedPage): boolean {
+	private static _isSource(page: LoadedPage): boolean {
 		return page.data['type'] === 'Source' || page.relPath.startsWith('sources/');
 	}
 
-	private static rebaseOutbound(oldId: string, newId: string, body: string): string {
+	private static _rebaseOutbound(oldId: string, newId: string, body: string): string {
 		return body.replace(LINK_RE, (full, bang: string, text: string, rawTarget: string) => {
-			const rewritten = MoveCmd.rewriteTarget(rawTarget.trim(), (toId) => toId, oldId, newId);
+			const rewritten = MoveCommand._rewriteTarget(rawTarget.trim(), (toId) => toId, oldId, newId);
 			if (rewritten === null || bang === '!') {
 				return full;
 			}
@@ -154,7 +163,7 @@ export class MoveCmd {
 		});
 	}
 
-	private static retargetInbound(fromId: string, body: string, oldId: string, newId: string): string {
+	private static _retargetInbound(fromId: string, body: string, oldId: string, newId: string): string {
 		return body.replace(LINK_RE, (full, bang: string, text: string, rawTarget: string) => {
 			if (bang === '!') {
 				return full;
@@ -177,7 +186,7 @@ export class MoveCmd {
 		});
 	}
 
-	private static rewriteTarget(target: string, mapId: (toId: string) => string, baseOldId: string, baseNewId: string): string | null {
+	private static _rewriteTarget(target: string, mapId: (toId: string) => string, baseOldId: string, baseNewId: string): string | null {
 		if (WikiLink.isInternal(target) === false || WikiLink.isAbsolute(target) === true) {
 			return null;
 		}
@@ -194,7 +203,7 @@ export class MoveCmd {
 		return `${WikiLink.toRelative(baseNewId, mapId(toId))}${anchor}`;
 	}
 
-	private static rewriteRefs(data: Record<string, unknown>, oldId: string, newId: string): Record<string, unknown> {
+	private static _rewriteRefs(data: Record<string, unknown>, oldId: string, newId: string): Record<string, unknown> {
 		const next: Record<string, unknown> = { ...data };
 		const sources = data['sources'];
 		if (Array.isArray(sources) === true) {
@@ -209,7 +218,7 @@ export class MoveCmd {
 		return next;
 	}
 
-	private static async brokenAfter(root: string): Promise<string[]> {
+	private static async _brokenAfter(root: string): Promise<string[]> {
 		const bundle = new Bundle(root);
 		await bundle.load();
 		const ids = new Set(bundle.all().map((page) => page.id));
