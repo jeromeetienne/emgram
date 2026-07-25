@@ -24,21 +24,40 @@ you ── add a source ──▶  Claude Code agent  ──uses──▶  engra
 
 ## Requirements
 
-Node.js 18 or later. There is nothing to install: every command below is run with `npx`, which fetches the tool on demand.
+- **Node.js 18 or later.** There is nothing to install for engram_prout itself: every command below is run with `npx`, which fetches the tool on demand.
+- **[Claude Code].** The wiki is written by the agent, not by this tool. Without it you have a folder of markdown and a set of checking commands, but nothing that reads your sources or writes your pages.
 
 ## Quick start
+
+**1. Create the wiki.** It is just a folder.
 
 ```sh
 npx engram_prout init my-wiki
 ```
 
-That creates a new, empty wiki — just a folder. Then move into it:
+**2. Move into it.**
 
 ```sh
 cd my-wiki
 ```
 
-Then, from Claude Code inside the folder, add a source and ask the agent to ingest it. The agent will use the commands below and leave the wiki valid, indexed, and linked. To see where things stand at any time:
+**3. Start the agent** in that folder. It reads the `CLAUDE.md` that `init` put there, which is what teaches it to keep the wiki.
+
+```sh
+claude
+```
+
+**4. Add a source.** Save whatever you want the wiki to know about — an article, a transcript, a set of notes — as a markdown file under `sources/`, named `YYYY-MM-DD_slug.md`.
+
+**5. Ask the agent to ingest it**, in the Claude Code prompt:
+
+```
+ingest sources/2026-07-05_karpathy_llm_wiki.md
+```
+
+The agent reads the source, writes a summary and the pages it touches, links them together, and leaves the wiki valid, indexed, and logged. From then on you can also ask it questions, and it will answer from the wiki and write the answer back into it.
+
+To see where things stand at any time, without the agent:
 
 ```sh
 npx engram_prout status
